@@ -1,0 +1,122 @@
+# ======================
+
+# MISCELLANEOUS
+
+# ======================
+
+*.class
+*.log
+*.pyc
+*.swp
+.DS_Store
+.atom/
+.build/
+.buildlog/
+.history
+.svn/
+.swiftpm/
+migrate_working_dir/
+
+# ======================
+
+# INTELLIJ
+
+# ======================
+
+*.iml
+*.ipr
+*.iws
+.idea/
+
+# ======================
+
+# VSCODE (opcional)
+
+# ======================
+
+#.vscode/
+
+# ======================
+
+# FLUTTER / DART
+
+# ======================
+
+**/doc/api/
+**/ios/Flutter/.last_build_id
+.dart_tool/
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+/build/
+/coverage/
+
+# Symbolication related
+
+app.*.symbols
+
+# Obfuscation related
+
+app.*.map.json
+
+# Android build
+
+/android/app/debug
+/android/app/profile
+/android/app/release
+
+# Flutter generated files
+
+linux/flutter/generated_*
+windows/flutter/generated_*
+macos/Flutter/GeneratedPluginRegistrant.swift
+
+# ======================
+
+# PYTHON / FASTAPI
+
+# ======================
+.venv/
+venv/
+.env
+**pycache**/
+*.pyc
+
+# ======================
+
+# MODELOS IA
+
+# ======================
+
+*.keras
+*.h5
+*.pt
+*.pkl
+
+# ======================
+
+# DATASETS
+
+# ======================
+
+dataset/
+data/
+*.zip
+*.rar
+*.7z
+
+# ======================
+
+# LOGS
+
+# ======================
+
+*.log
+
+# ======================
+
+# SISTEMA
+
+# ======================
+
+Thumbs.db
