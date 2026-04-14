@@ -32,7 +32,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
     try {
       final authProvider = Provider.of<AuthProvider>(context, listen: false);
       final userId = authProvider.user?.id;
-      
+
       if (userId != null) {
         final findings = await ApiService.getRecentFindings(userId);
         setState(() {
@@ -94,7 +94,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
 
   void _showIdentificationResult(Map<String, dynamic> result, File imageFile) {
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
-    
+
     Navigator.push(
       context,
       MaterialPageRoute(
@@ -112,26 +112,28 @@ class _ExploreScreenState extends State<ExploreScreen> {
   Future<void> _handleLogout() async {
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
 
-    bool confirm = await showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Cerrar sesión'),
-        content: const Text('¿Estás seguro de que quieres cerrar sesión?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancelar'),
+    bool confirm =
+        await showDialog(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: const Text('Cerrar sesión'),
+            content: const Text('¿Estás seguro de que quieres cerrar sesión?'),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: const Text('Cancelar'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: const Text(
+                  'Cerrar sesión',
+                  style: TextStyle(color: Colors.red),
+                ),
+              ),
+            ],
           ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text(
-              'Cerrar sesión',
-              style: TextStyle(color: Colors.red),
-            ),
-          ),
-        ],
-      ),
-    ) ?? false;
+        ) ??
+        false;
 
     if (confirm) {
       await authProvider.logout();
@@ -168,7 +170,10 @@ class _ExploreScreenState extends State<ExploreScreen> {
         actions: [
           if (isAdmin)
             IconButton(
-              icon: const Icon(Icons.settings_applications, color: Colors.green),
+              icon: const Icon(
+                Icons.settings_applications,
+                color: Colors.green,
+              ),
               onPressed: () {
                 Navigator.push(
                   context,
@@ -179,7 +184,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
               },
               tooltip: 'Admin - Reentrenar modelo',
             ),
-          
+
           if (authProvider.user != null)
             Padding(
               padding: const EdgeInsets.only(right: 16.0),
@@ -194,20 +199,18 @@ class _ExploreScreenState extends State<ExploreScreen> {
                 ),
               ),
             ),
-          
+
           IconButton(
             icon: const Icon(Icons.person),
             onPressed: () {
               print("👤 Navegando a perfil...");
               Navigator.push(
                 context,
-                MaterialPageRoute(
-                  builder: (context) => ProfileScreen(),
-                ),
+                MaterialPageRoute(builder: (context) => ProfileScreen()),
               );
             },
           ),
-          
+
           PopupMenuButton<String>(
             onSelected: (value) {
               if (value == 'logout') {
@@ -335,7 +338,10 @@ class _ExploreScreenState extends State<ExploreScreen> {
                       children: [
                         const Icon(Icons.camera_alt, size: 20),
                         const SizedBox(width: 8),
-                        const Text('Tomar foto', style: TextStyle(fontSize: 16)),
+                        const Text(
+                          'Tomar foto',
+                          style: TextStyle(fontSize: 16),
+                        ),
                       ],
                     ),
                   ),
@@ -439,10 +445,12 @@ class _ExploreScreenState extends State<ExploreScreen> {
               )
             else
               ..._recentFindings.map((finding) {
-                final speciesName = finding['species_name'] ?? 
-                                    finding['user_suggestion'] ?? 
-                                    'Hongo sin identificar';
-                final confidence = (finding['confidence_score'] as double?) ?? 0.0;
+                final speciesName =
+                    finding['species_name'] ??
+                    finding['user_suggestion'] ??
+                    'Hongo sin identificar';
+                final confidence =
+                    (finding['confidence_score'] as double?) ?? 0.0;
                 final imageUrl = finding['image_url'];
                 final dateFound = finding['date_found'];
 
@@ -451,7 +459,13 @@ class _ExploreScreenState extends State<ExploreScreen> {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (context) => FindingDetailScreen(finding: finding),
+                        builder: (context) => FindingDetailScreen(
+                          finding: finding,
+                          onDelete: () {
+                            // ✅ Callback que se ejecuta después de eliminar
+                            _loadRecentFindings(); // Recarga la lista
+                          },
+                        ),
                       ),
                     );
                   },
@@ -482,17 +496,23 @@ class _ExploreScreenState extends State<ExploreScreen> {
                             ),
                             image: imageUrl != null && imageUrl.isNotEmpty
                                 ? DecorationImage(
-                                    image: NetworkImage(ApiService.getImageUrl(imageUrl)),
+                                    image: NetworkImage(
+                                      ApiService.getImageUrl(imageUrl),
+                                    ),
                                     fit: BoxFit.cover,
                                   )
                                 : null,
                             color: Colors.green[50],
                           ),
                           child: imageUrl == null || imageUrl.isEmpty
-                              ? Icon(Icons.forest, color: Colors.green[200], size: 30)
+                              ? Icon(
+                                  Icons.forest,
+                                  color: Colors.green[200],
+                                  size: 30,
+                                )
                               : null,
                         ),
-                        
+
                         // Información
                         Expanded(
                           child: Padding(
@@ -541,7 +561,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                             ),
                           ),
                         ),
-                        
+
                         // Flecha
                         Padding(
                           padding: const EdgeInsets.only(right: 16),

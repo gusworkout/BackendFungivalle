@@ -472,3 +472,45 @@ async def diagnosticar_reentrenamiento(
         "modelo_path": str(modelo_path) if modelo_path.exists() else None,
         "recomendacion": "Reentrenar" if total_imagenes > 0 else "No hay imágenes"
     }
+
+@router.delete("/eliminar/{finding_id}")
+async def eliminar_hallazgo(
+    finding_id: int,
+    user_id: int,
+    db: Session = Depends(get_db)
+):
+    """
+    Elimina un hallazgo de la base de datos
+    """
+    try:
+        # Buscar el hallazgo
+        finding = db.query(FungiFinding).filter(
+            FungiFinding.id == finding_id,
+            FungiFinding.user_id == user_id
+        ).first()
+        
+        if not finding:
+            raise HTTPException(status_code=404, detail="Hallazgo no encontrado")
+        
+        # Eliminar la imagen física si existe
+        if finding.image_url:
+            image_path = Path(".") / finding.image_url.lstrip('/')
+            if image_path.exists():
+                os.remove(image_path)
+                print(f"🗑️ Imagen eliminada: {image_path}")
+        
+        # Eliminar de la base de datos
+        db.delete(finding)
+        db.commit()
+        
+        return {
+            "success": True,
+            "message": "Hallazgo eliminado exitosamente"
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        print(f"❌ Error: {e}")
+        db.rollback()
+        raise HTTPException(status_code=500, detail=str(e))

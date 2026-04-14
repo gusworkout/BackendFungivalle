@@ -5,7 +5,7 @@ import '../services/api_service.dart'; // ← Asegúrate de importar ApiService
 import '../providers/auth_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:dio/dio.dart';
-
+import '../screens/login_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   @override
@@ -237,20 +237,25 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                 );
               } catch (e) {
-                Navigator.pop(context); // Cerrar diálogo de carga si está abierto
+                Navigator.pop(
+                  context,
+                ); // Cerrar diálogo de carga si está abierto
 
                 String errorMessage = 'Error al cambiar la contraseña';
 
-                if (e is DioException) {// Si usas Dio
+                if (e is DioException) {
+                  // Si usas Dio
                   if (e.response?.statusCode == 400) {
                     errorMessage = 'Contraseña actual incorrecta';
                   } else if (e.response?.statusCode == 401) {
                     errorMessage = 'No autorizado';
                   } else if (e.response?.statusCode == 500) {
-                    errorMessage ='Error en el servidor. Por favor, intente más tarde';
+                    errorMessage =
+                        'Error en el servidor. Por favor, intente más tarde';
                   }
                 } else if (e.toString().contains('500')) {
-                  errorMessage ='Error en el servidor. Por favor, contacte al administrador';
+                  errorMessage =
+                      'Error en el servidor. Por favor, contacte al administrador';
                 }
 
                 ScaffoldMessenger.of(context).showSnackBar(
@@ -530,9 +535,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       child: ElevatedButton(
                         onPressed: () async {
                           await authProvider.logout();
-                          Navigator.pushNamedAndRemoveUntil(
-                            context,
-                            '/login',
+                          if (!mounted) return;
+
+                          Navigator.of(context).pushAndRemoveUntil(
+                            MaterialPageRoute(
+                              builder: (context) => const LoginScreen(),
+                            ),
                             (route) => false,
                           );
                         },

@@ -849,4 +849,28 @@ class ApiService {
     // Si es una ruta relativa, construir la URL completa
     return '$_baseUrl$imagePath';
   }
+
+  static Future<Map<String, dynamic>> deleteFinding({
+    required int findingId,
+    required int userId,
+  }) async {
+    try {
+      final response = await http.delete(
+        Uri.parse('$_baseUrl/api/v1/hallazgos/eliminar/$findingId?user_id=$userId'),
+        headers: {'Content-Type': 'application/json'},
+      );
+
+      print('📡 Status: ${response.statusCode}');
+      print('📡 Response: ${response.body}');
+
+      if (response.statusCode == 200) {
+        return json.decode(response.body);
+      } else {
+        throw Exception('Error ${response.statusCode}: ${response.body}');
+      }
+    } catch (e) {
+      print('❌ Error en deleteFinding: $e');
+      rethrow;
+    }
+  }
 }
