@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/api_service.dart';
+import 'package:share_plus/share_plus.dart';
 
 class FindingDetailScreen extends StatefulWidget {
   final Map<String, dynamic> finding;
@@ -25,9 +26,7 @@ class _FindingDetailScreenState extends State<FindingDetailScreen> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         title: const Text('Eliminar hallazgo'),
         content: const Text(
           '¿Estás seguro de que quieres eliminar este hallazgo? Esta acción no se puede deshacer.',
@@ -83,6 +82,35 @@ class _FindingDetailScreenState extends State<FindingDetailScreen> {
     }
   }
 
+  Future<void> _compartirHallazgo() async {
+    final speciesName =
+        widget.finding['species_name'] ??
+        widget.finding['user_suggestion'] ??
+        'Hongo sin identificar';
+    final confidence = (widget.finding['confidence_score'] as double?) ?? 0.0;
+    final location =
+        widget.finding['location_name'] ?? 'Ubicación no registrada';
+    final dateFound = widget.finding['date_found'];
+    final notes = widget.finding['user_notes'];
+
+    String message = '🍄 ¡He encontrado un hongo!\n\n';
+    message += 'Especie: ${speciesName.replaceAll('_', ' ')}\n';
+    message += 'Confianza: ${(confidence * 100).toStringAsFixed(0)}%\n';
+    message += 'Ubicación: $location\n';
+
+    if (dateFound != null) {
+      message += 'Fecha: ${_formatDate(dateFound)}\n';
+    }
+
+    if (notes != null && notes.isNotEmpty) {
+      message += 'Notas: $notes\n';
+    }
+
+    message += '\n🌍 FungiValle - Identificación de hongos en Valledupar';
+
+    await Share.share(message);
+  }
+
   Widget _buildSectionCard(
     BuildContext context, {
     required Widget child,
@@ -123,8 +151,8 @@ class _FindingDetailScreenState extends State<FindingDetailScreen> {
   }) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final titleColor = theme.textTheme.bodySmall?.color?.withOpacity(0.78) ??
-        Colors.grey;
+    final titleColor =
+        theme.textTheme.bodySmall?.color?.withOpacity(0.78) ?? Colors.grey;
     final contentColor = isWarning
         ? (isDark ? const Color(0xFFFF8A80) : Colors.red[800]!)
         : (theme.textTheme.bodyLarge?.color ?? Colors.white);
@@ -210,24 +238,32 @@ class _FindingDetailScreenState extends State<FindingDetailScreen> {
 
   String _getToxicityInfo(String speciesName) {
     final lowerName = speciesName.toLowerCase();
-    if (lowerName.contains('amanita')) return '⚠️ Tóxico con reacciones graves (psicoactivo)';
+    if (lowerName.contains('amanita'))
+      return '⚠️ Tóxico con reacciones graves (psicoactivo)';
     if (lowerName.contains('boletus')) return '🍽️ Comestible';
-    if (lowerName.contains('apioperdon')) return '🍽️ Comestible (solo cuando es joven)';
-    if (lowerName.contains('armillaria')) return '🍽️ Comestible (requiere cocción; puede causar molestias en algunas personas)';
+    if (lowerName.contains('apioperdon'))
+      return '🍽️ Comestible (solo cuando es joven)';
+    if (lowerName.contains('armillaria'))
+      return '🍽️ Comestible (requiere cocción; puede causar molestias en algunas personas)';
     if (lowerName.contains('artomyces')) return '🍽️ Comestible';
     if (lowerName.contains('bjerkandera')) return '🚫 No comestible';
     if (lowerName.contains('calocera')) return '🚫 No comestible';
     if (lowerName.contains('calycina')) return '🚫 No comestible';
     if (lowerName.contains('cantharellus')) return '🍽️ Comestible';
-    if (lowerName.contains('cerioporus')) return '🍽️ Comestible (solo cuando es joven)';
-    if (lowerName.contains('cetraria')) return '🍽️ Comestible (requiere preparación)';
+    if (lowerName.contains('cerioporus'))
+      return '🍽️ Comestible (solo cuando es joven)';
+    if (lowerName.contains('cetraria'))
+      return '🍽️ Comestible (requiere preparación)';
     if (lowerName.contains('chlorociboria')) return '🚫 No comestible';
     if (lowerName.contains('chondrostereum')) return '🚫 No comestible';
     if (lowerName.contains('cladonia')) return '🚫 No comestible';
-    if (lowerName.contains('clitocybe')) return '⚠️ Tóxico con reacciones gastrointestinales en algunas personas';
+    if (lowerName.contains('clitocybe'))
+      return '⚠️ Tóxico con reacciones gastrointestinales en algunas personas';
     if (lowerName.contains('coltricia')) return '🚫 No comestible';
-    if (lowerName.contains('coprinellus')) return '🍽️ Comestible (con precaución; no consumir con alcohol)';
-    if (lowerName.contains('coprinopsis')) return '⚠️ Tóxico con alcohol (reacción tipo antabús)';
+    if (lowerName.contains('coprinellus'))
+      return '🍽️ Comestible (con precaución; no consumir con alcohol)';
+    if (lowerName.contains('coprinopsis'))
+      return '⚠️ Tóxico con alcohol (reacción tipo antabús)';
     if (lowerName.contains('coprinus')) return '🍽️ Comestible';
     if (lowerName.contains('crucibulum')) return '🚫 No comestible';
     if (lowerName.contains('daedaleopsis')) return '🚫 No comestible';
@@ -239,105 +275,168 @@ class _FindingDetailScreenState extends State<FindingDetailScreen> {
     if (lowerName.contains('graphis')) return '🚫 No comestible';
     if (lowerName.contains('gyromitra')) return '☠️ Altamente tóxico';
     if (lowerName.contains('hericium')) return '🍽️ Comestible';
-    if (lowerName.contains('hygrophoropsis')) return '⚠️ Tóxico leve (puede causar molestias gastrointestinales)';
+    if (lowerName.contains('hygrophoropsis'))
+      return '⚠️ Tóxico leve (puede causar molestias gastrointestinales)';
     if (lowerName.contains('hypholoma')) return '⚠️ Tóxico';
     if (lowerName.contains('hypogymnia')) return '🚫 No comestible';
-    if (lowerName.contains('suillus')) return '🍽️ Comestible (requiere retirar la cutícula)';
+    if (lowerName.contains('suillus'))
+      return '🍽️ Comestible (requiere retirar la cutícula)';
     if (lowerName.contains('trametes')) return '🚫 No comestible';
     if (lowerName.contains('pleurotus')) return '🍽️ Comestible';
     if (lowerName.contains('paxillus')) return '☠️ Altamente tóxico';
     if (lowerName.contains('parmelia')) return '🚫 No comestible';
     if (lowerName.contains('panellus')) return '🚫 No comestible';
-    if (lowerName.contains('phallus')) return '🍽️ Comestible (solo en estado joven)';
+    if (lowerName.contains('phallus'))
+      return '🍽️ Comestible (solo en estado joven)';
     if (lowerName.contains('mutinus')) return '🚫 No comestible';
     return 'No determinado - Consultar con experto';
   }
 
   String _getHabitatInfo(String speciesName) {
     final lowerName = speciesName.toLowerCase();
-    if (lowerName.contains('boletus')) return 'Bosques de coníferas y caducifolios, asociado a raíces de árboles (micorrízico)';
-    if (lowerName.contains('amanita')) return 'Bosques de coníferas y caducifolios';
-    if (lowerName.contains('apioperdon')) return 'Troncos en descomposición y madera muerta, generalmente en grupos';
-    if (lowerName.contains('armillaria')) return 'Troncos, raíces y madera de árboles (parásito y saprófito en bosques)';
-    if (lowerName.contains('artomyces')) return 'Madera muerta de árboles, especialmente en bosques caducifolios';
-    if (lowerName.contains('bjerkandera')) return 'Madera muerta, especialmente en troncos de árboles caducifolios';
-    if (lowerName.contains('calocera')) return 'Madera muerta de coníferas, especialmente en troncos en descomposición';
-    if (lowerName.contains('calycina')) return 'Madera muerta, ramas y restos vegetales en descomposición';
-    if (lowerName.contains('cantharellus')) return 'Bosques de coníferas y caducifolios, en asociación micorrízica con árboles';
-    if (lowerName.contains('cerioporus')) return 'Troncos y madera muerta de árboles caducifolios';
-    if (lowerName.contains('cetraria')) return 'Suelos de tundra, zonas frías y montañosas (líquen terrestre)';
-    if (lowerName.contains('chlorociboria')) return 'Madera muerta en descomposición, especialmente en bosques húmedos';
-    if (lowerName.contains('chondrostereum')) return 'Troncos y ramas de árboles, especialmente caducifolios (parásito y saprófito)';
-    if (lowerName.contains('cladonia')) return 'Suelos, madera en descomposición y áreas húmedas (líquen)';
-    if (lowerName.contains('clitocybe')) return 'Bosques de coníferas y caducifolios, hojarasca';
-    if (lowerName.contains('coltricia')) return 'Suelos arenosos en bosques de coníferas';
-    if (lowerName.contains('coprinellus')) return 'Madera en descomposición, troncos y raíces';
-    if (lowerName.contains('coprinopsis')) return 'Suelos ricos en materia orgánica, cerca de madera';
-    if (lowerName.contains('coprinus')) return 'Praderas, jardines y suelos ricos en nutrientes';
-    if (lowerName.contains('crucibulum')) return 'Madera en descomposición y restos vegetales';
-    if (lowerName.contains('daedaleopsis')) return 'Madera muerta de árboles caducifolios, especialmente sauces';
-    if (lowerName.contains('evernia')) return 'Sobre ramas de árboles (líquen), en climas fríos y templados';
-    if (lowerName.contains('flammulina')) return 'Troncos y madera muerta, especialmente en climas fríos';
-    if (lowerName.contains('fomes')) return 'Troncos de árboles (especialmente abedules), parásito y saprófito';
+    if (lowerName.contains('boletus'))
+      return 'Bosques de coníferas y caducifolios, asociado a raíces de árboles (micorrízico)';
+    if (lowerName.contains('amanita'))
+      return 'Bosques de coníferas y caducifolios';
+    if (lowerName.contains('apioperdon'))
+      return 'Troncos en descomposición y madera muerta, generalmente en grupos';
+    if (lowerName.contains('armillaria'))
+      return 'Troncos, raíces y madera de árboles (parásito y saprófito en bosques)';
+    if (lowerName.contains('artomyces'))
+      return 'Madera muerta de árboles, especialmente en bosques caducifolios';
+    if (lowerName.contains('bjerkandera'))
+      return 'Madera muerta, especialmente en troncos de árboles caducifolios';
+    if (lowerName.contains('calocera'))
+      return 'Madera muerta de coníferas, especialmente en troncos en descomposición';
+    if (lowerName.contains('calycina'))
+      return 'Madera muerta, ramas y restos vegetales en descomposición';
+    if (lowerName.contains('cantharellus'))
+      return 'Bosques de coníferas y caducifolios, en asociación micorrízica con árboles';
+    if (lowerName.contains('cerioporus'))
+      return 'Troncos y madera muerta de árboles caducifolios';
+    if (lowerName.contains('cetraria'))
+      return 'Suelos de tundra, zonas frías y montañosas (líquen terrestre)';
+    if (lowerName.contains('chlorociboria'))
+      return 'Madera muerta en descomposición, especialmente en bosques húmedos';
+    if (lowerName.contains('chondrostereum'))
+      return 'Troncos y ramas de árboles, especialmente caducifolios (parásito y saprófito)';
+    if (lowerName.contains('cladonia'))
+      return 'Suelos, madera en descomposición y áreas húmedas (líquen)';
+    if (lowerName.contains('clitocybe'))
+      return 'Bosques de coníferas y caducifolios, hojarasca';
+    if (lowerName.contains('coltricia'))
+      return 'Suelos arenosos en bosques de coníferas';
+    if (lowerName.contains('coprinellus'))
+      return 'Madera en descomposición, troncos y raíces';
+    if (lowerName.contains('coprinopsis'))
+      return 'Suelos ricos en materia orgánica, cerca de madera';
+    if (lowerName.contains('coprinus'))
+      return 'Praderas, jardines y suelos ricos en nutrientes';
+    if (lowerName.contains('crucibulum'))
+      return 'Madera en descomposición y restos vegetales';
+    if (lowerName.contains('daedaleopsis'))
+      return 'Madera muerta de árboles caducifolios, especialmente sauces';
+    if (lowerName.contains('evernia'))
+      return 'Sobre ramas de árboles (líquen), en climas fríos y templados';
+    if (lowerName.contains('flammulina'))
+      return 'Troncos y madera muerta, especialmente en climas fríos';
+    if (lowerName.contains('fomes'))
+      return 'Troncos de árboles (especialmente abedules), parásito y saprófito';
     if (lowerName.contains('fomitopsis')) return 'Troncos de abedules';
-    if (lowerName.contains('ganoderma')) return 'Troncos de árboles (caducifolios), saprófito y parásito';
-    if (lowerName.contains('graphis')) return 'Corteza de árboles (líquen), en ambientes húmedos';
-    if (lowerName.contains('gyromitra')) return 'Bosques de coníferas, suelos arenosos';
-    if (lowerName.contains('hericium')) return 'Madera muerta de árboles caducifolios';
-    if (lowerName.contains('hygrophoropsis')) return 'Suelos de bosques, entre hojarasca y coníferas';
-    if (lowerName.contains('hypholoma')) return 'Madera muerta, especialmente de árboles caducifolios';
-    if (lowerName.contains('hypogymnia')) return 'Corteza de árboles (líquen), en bosques templados';
-    if (lowerName.contains('suillus')) return 'Bosques de coníferas, asociado a pinos';
-    if (lowerName.contains('trametes')) return 'Madera muerta de árboles, especialmente caducifolios';
-    if (lowerName.contains('pleurotus')) return 'Madera muerta de árboles caducifolios, en troncos y ramas';
-    if (lowerName.contains('paxillus')) return 'Bosques de coníferas y caducifolios, asociado a raíces de árboles';
-    if (lowerName.contains('parmelia')) return 'Corteza de árboles y rocas (líquen), en ambientes variados';
-    if (lowerName.contains('panellus')) return 'Madera en descomposición, en grupos';
-    if (lowerName.contains('phallus')) return 'Suelos ricos en materia orgánica, bosques y jardines';
-    if (lowerName.contains('mutinus')) return 'Suelos ricos en materia orgánica, madera en descomposición';
+    if (lowerName.contains('ganoderma'))
+      return 'Troncos de árboles (caducifolios), saprófito y parásito';
+    if (lowerName.contains('graphis'))
+      return 'Corteza de árboles (líquen), en ambientes húmedos';
+    if (lowerName.contains('gyromitra'))
+      return 'Bosques de coníferas, suelos arenosos';
+    if (lowerName.contains('hericium'))
+      return 'Madera muerta de árboles caducifolios';
+    if (lowerName.contains('hygrophoropsis'))
+      return 'Suelos de bosques, entre hojarasca y coníferas';
+    if (lowerName.contains('hypholoma'))
+      return 'Madera muerta, especialmente de árboles caducifolios';
+    if (lowerName.contains('hypogymnia'))
+      return 'Corteza de árboles (líquen), en bosques templados';
+    if (lowerName.contains('suillus'))
+      return 'Bosques de coníferas, asociado a pinos';
+    if (lowerName.contains('trametes'))
+      return 'Madera muerta de árboles, especialmente caducifolios';
+    if (lowerName.contains('pleurotus'))
+      return 'Madera muerta de árboles caducifolios, en troncos y ramas';
+    if (lowerName.contains('paxillus'))
+      return 'Bosques de coníferas y caducifolios, asociado a raíces de árboles';
+    if (lowerName.contains('parmelia'))
+      return 'Corteza de árboles y rocas (líquen), en ambientes variados';
+    if (lowerName.contains('panellus'))
+      return 'Madera en descomposición, en grupos';
+    if (lowerName.contains('phallus'))
+      return 'Suelos ricos en materia orgánica, bosques y jardines';
+    if (lowerName.contains('mutinus'))
+      return 'Suelos ricos en materia orgánica, madera en descomposición';
     return 'Región de Valledupar, bosques húmedos';
   }
 
   String _getUsesInfo(String speciesName) {
     final lowerName = speciesName.toLowerCase();
-    if (lowerName.contains('amanita')) return 'Sin uso gastronómico; sin valor medicinal relevante';
+    if (lowerName.contains('amanita'))
+      return 'Sin uso gastronómico; sin valor medicinal relevante';
     if (lowerName.contains('boletus')) return 'Gastronómico (muy apreciado)';
-    if (lowerName.contains('apioperdon')) return 'Gastronómico (consumo cuando la carne interna es blanca y firme)';
+    if (lowerName.contains('apioperdon'))
+      return 'Gastronómico (consumo cuando la carne interna es blanca y firme)';
     if (lowerName.contains('armillaria')) return 'Gastronómico (bien cocido)';
-    if (lowerName.contains('artomyces')) return 'Gastronómico (consumo ocasional)';
-    if (lowerName.contains('bjerkandera')) return 'Ecológico (descomposición de madera); potencial en biotecnología';
-    if (lowerName.contains('calocera')) return 'Ecológico (descomposición de madera)';
-    if (lowerName.contains('calycina')) return 'Ecológico (descomposición de materia orgánica)';
-    if (lowerName.contains('cantharellus')) return 'Gastronómico (muy apreciado)';
-    if (lowerName.contains('cerioporus')) return 'Gastronómico (consumo en estado joven)';
-    if (lowerName.contains('cetraria')) return 'Medicinal y gastronómico (tradicional)';
-    if (lowerName.contains('chlorociboria')) return 'Biotecnológico/artístico (tinción natural de madera)';
-    if (lowerName.contains('chondrostereum')) return 'Biocontrol (control de crecimiento de árboles); ecológico';
-    if (lowerName.contains('cladonia')) return 'Ecológico (indicador ambiental)';
-    if (lowerName.contains('clitocybe')) return 'Sin uso gastronómico recomendado';
+    if (lowerName.contains('artomyces'))
+      return 'Gastronómico (consumo ocasional)';
+    if (lowerName.contains('bjerkandera'))
+      return 'Ecológico (descomposición de madera); potencial en biotecnología';
+    if (lowerName.contains('calocera'))
+      return 'Ecológico (descomposición de madera)';
+    if (lowerName.contains('calycina'))
+      return 'Ecológico (descomposición de materia orgánica)';
+    if (lowerName.contains('cantharellus'))
+      return 'Gastronómico (muy apreciado)';
+    if (lowerName.contains('cerioporus'))
+      return 'Gastronómico (consumo en estado joven)';
+    if (lowerName.contains('cetraria'))
+      return 'Medicinal y gastronómico (tradicional)';
+    if (lowerName.contains('chlorociboria'))
+      return 'Biotecnológico/artístico (tinción natural de madera)';
+    if (lowerName.contains('chondrostereum'))
+      return 'Biocontrol (control de crecimiento de árboles); ecológico';
+    if (lowerName.contains('cladonia'))
+      return 'Ecológico (indicador ambiental)';
+    if (lowerName.contains('clitocybe'))
+      return 'Sin uso gastronómico recomendado';
     if (lowerName.contains('coltricia')) return 'Ecológico';
     if (lowerName.contains('coprinellus')) return 'Ecológico';
     if (lowerName.contains('coprinopsis')) return 'Sin uso gastronómico seguro';
-    if (lowerName.contains('coprinus')) return 'Gastronómico (muy apreciado joven)';
+    if (lowerName.contains('coprinus'))
+      return 'Gastronómico (muy apreciado joven)';
     if (lowerName.contains('crucibulum')) return 'Ecológico';
     if (lowerName.contains('daedaleopsis')) return 'Ecológico';
     if (lowerName.contains('evernia')) return 'Industria (perfumería)';
     if (lowerName.contains('flammulina')) return 'Gastronómico';
-    if (lowerName.contains('fomes')) return 'Tradicional (yesca/tinder), medicinal';
+    if (lowerName.contains('fomes'))
+      return 'Tradicional (yesca/tinder), medicinal';
     if (lowerName.contains('fomitopsis')) return 'Medicinal tradicional';
     if (lowerName.contains('ganoderma')) return 'Medicinal tradicional';
     if (lowerName.contains('graphis')) return 'Ecológico (indicador ambiental)';
-    if (lowerName.contains('gyromitra')) return 'Sin uso seguro (históricamente consumido con riesgo)';
-    if (lowerName.contains('hericium')) return 'Gastronómico y potencial medicinal';
-    if (lowerName.contains('hygrophoropsis')) return 'Sin uso gastronómico recomendado';
+    if (lowerName.contains('gyromitra'))
+      return 'Sin uso seguro (históricamente consumido con riesgo)';
+    if (lowerName.contains('hericium'))
+      return 'Gastronómico y potencial medicinal';
+    if (lowerName.contains('hygrophoropsis'))
+      return 'Sin uso gastronómico recomendado';
     if (lowerName.contains('hypholoma')) return 'Gastronómico';
-    if (lowerName.contains('hypogymnia')) return 'Ecológico (indicador ambiental)';
+    if (lowerName.contains('hypogymnia'))
+      return 'Ecológico (indicador ambiental)';
     if (lowerName.contains('suillus')) return 'Gastronómico';
     if (lowerName.contains('trametes')) return 'Medicinal y biotecnológico';
     if (lowerName.contains('pleurotus')) return 'Gastronómico y medicinal';
     if (lowerName.contains('paxillus')) return 'Sin uso seguro';
-    if (lowerName.contains('parmelia')) return 'Ecológico (indicador ambiental)';
-    if (lowerName.contains('panellus')) return 'Bioluminiscencia (investigación)';
+    if (lowerName.contains('parmelia'))
+      return 'Ecológico (indicador ambiental)';
+    if (lowerName.contains('panellus'))
+      return 'Bioluminiscencia (investigación)';
     if (lowerName.contains('phallus')) return 'Gastronómico (en fase de huevo)';
     if (lowerName.contains('mutinus')) return 'Ecológico';
     return 'Sin usos registrados';
@@ -365,8 +464,7 @@ class _FindingDetailScreenState extends State<FindingDetailScreen> {
       backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
         backgroundColor: theme.scaffoldBackgroundColor,
-        foregroundColor:
-            theme.appBarTheme.foregroundColor ?? titleColor,
+        foregroundColor: theme.appBarTheme.foregroundColor ?? titleColor,
         elevation: 0,
         title: Text(
           speciesName.replaceAll('_', ' '),
@@ -377,6 +475,10 @@ class _FindingDetailScreenState extends State<FindingDetailScreen> {
           ),
         ),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.share),
+            onPressed: _isDeleting ? null : _compartirHallazgo,
+          ),
           IconButton(
             icon: const Icon(Icons.delete_outline_rounded),
             onPressed: _isDeleting ? null : _eliminarHallazgo,
@@ -518,7 +620,8 @@ class _FindingDetailScreenState extends State<FindingDetailScreen> {
                                         Icon(
                                           Icons.person_outline_rounded,
                                           size: 14,
-                                          color: theme.brightness ==
+                                          color:
+                                              theme.brightness ==
                                                   Brightness.dark
                                               ? const Color(0xFF8AB4F8)
                                               : Colors.blue[700],
@@ -529,7 +632,8 @@ class _FindingDetailScreenState extends State<FindingDetailScreen> {
                                             'Sugerido por usuario: ${widget.finding['user_suggestion']}',
                                             style: TextStyle(
                                               fontSize: 12,
-                                              color: theme.brightness ==
+                                              color:
+                                                  theme.brightness ==
                                                       Brightness.dark
                                                   ? const Color(0xFF8AB4F8)
                                                   : Colors.blue[700],

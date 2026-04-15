@@ -20,10 +20,6 @@ class _LoginScreenState extends State<LoginScreen> {
 
   static const Color primaryGreen = Color(0xFF2F6B3D);
   static const Color darkGreen = Color(0xFF1F4D2B);
-  static const Color background = Color(0xFFF7F3EC);
-  static const Color textDark = Color(0xFF2B2B2B);
-  static const Color textSoft = Color(0xFF7A7A7A);
-  static const Color fieldFill = Color(0xFFFFFBF7);
 
   @override
   void dispose() {
@@ -45,7 +41,7 @@ class _LoginScreenState extends State<LoginScreen> {
     if (success) {
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(builder: (context) => ExploreScreen()),
+        MaterialPageRoute(builder: (context) => const ExploreScreen()),
       );
 
       ScaffoldMessenger.of(context).showSnackBar(
@@ -57,35 +53,40 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  InputDecoration _inputDecoration({
+  InputDecoration _inputDecoration(
+    BuildContext context, {
     required String hint,
     IconData? prefixIcon,
     Widget? suffixIcon,
   }) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final hintColor =
+        theme.textTheme.bodySmall?.color?.withOpacity(0.75) ?? Colors.grey;
+
     return InputDecoration(
       hintText: hint,
-      hintStyle: const TextStyle(
-        color: textSoft,
+      hintStyle: TextStyle(
+        color: hintColor,
         fontSize: 14,
       ),
       prefixIcon: prefixIcon != null
-          ? Icon(prefixIcon, color: primaryGreen.withOpacity(0.85))
+          ? Icon(prefixIcon, color: colorScheme.primary.withOpacity(0.9))
           : null,
       suffixIcon: suffixIcon,
       filled: true,
-      fillColor: fieldFill,
+      fillColor: theme.inputDecorationTheme.fillColor,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
-        borderSide: BorderSide(color: Colors.grey.shade300),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
-        borderSide: BorderSide(color: Colors.grey.shade300),
+        borderSide: BorderSide(color: theme.dividerColor),
       ),
-      focusedBorder: const OutlineInputBorder(
-        borderRadius: BorderRadius.all(Radius.circular(16)),
-        borderSide: BorderSide(color: primaryGreen, width: 1.5),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: BorderSide(color: colorScheme.primary, width: 1.5),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
@@ -101,20 +102,36 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final authProvider = Provider.of<AuthProvider>(context);
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final scaffoldBg = theme.scaffoldBackgroundColor;
+    final cardColor = theme.cardColor;
+    final titleColor = theme.textTheme.titleLarge?.color ?? Colors.white;
+    final textColor = theme.textTheme.bodyLarge?.color ?? Colors.white;
+    final softColor =
+        theme.textTheme.bodySmall?.color?.withOpacity(0.8) ?? Colors.grey;
+    final isDark = theme.brightness == Brightness.dark;
 
     return Scaffold(
-      backgroundColor: background,
+      backgroundColor: scaffoldBg,
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 18),
+          padding: EdgeInsets.fromLTRB(
+            22,
+            18,
+            22,
+            MediaQuery.of(context).padding.bottom + 24,
+          ),
           child: Column(
             children: [
               const SizedBox(height: 18),
 
-              // Encabezado
               Container(
                 width: double.infinity,
-                padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 20),
+                padding: const EdgeInsets.symmetric(
+                  vertical: 28,
+                  horizontal: 20,
+                ),
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
                     colors: [primaryGreen, darkGreen],
@@ -175,16 +192,17 @@ class _LoginScreenState extends State<LoginScreen> {
 
               const SizedBox(height: 26),
 
-              // Card principal
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(22),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: cardColor,
                   borderRadius: BorderRadius.circular(24),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.05),
+                      color: isDark
+                          ? Colors.black.withOpacity(0.20)
+                          : Colors.black.withOpacity(0.05),
                       blurRadius: 18,
                       offset: const Offset(0, 8),
                     ),
@@ -195,37 +213,38 @@ class _LoginScreenState extends State<LoginScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
+                      Text(
                         'Bienvenido de vuelta',
                         style: TextStyle(
                           fontSize: 24,
                           fontWeight: FontWeight.w700,
-                          color: textDark,
+                          color: titleColor,
                         ),
                       ),
                       const SizedBox(height: 6),
-                      const Text(
+                      Text(
                         'Inicia sesión para continuar identificando especies de hongos.',
                         style: TextStyle(
                           fontSize: 14,
-                          color: textSoft,
+                          color: softColor,
                           height: 1.4,
                         ),
                       ),
                       const SizedBox(height: 24),
 
-                      const Text(
+                      Text(
                         'Correo electrónico',
                         style: TextStyle(
                           fontWeight: FontWeight.w600,
                           fontSize: 14,
-                          color: textDark,
+                          color: textColor,
                         ),
                       ),
                       const SizedBox(height: 8),
                       TextFormField(
                         controller: _emailController,
                         decoration: _inputDecoration(
+                          context,
                           hint: 'correo@email.com',
                           prefixIcon: Icons.mail_outline_rounded,
                         ),
@@ -243,12 +262,12 @@ class _LoginScreenState extends State<LoginScreen> {
 
                       const SizedBox(height: 18),
 
-                      const Text(
+                      Text(
                         'Contraseña',
                         style: TextStyle(
                           fontWeight: FontWeight.w600,
                           fontSize: 14,
-                          color: textDark,
+                          color: textColor,
                         ),
                       ),
                       const SizedBox(height: 8),
@@ -256,6 +275,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         controller: _passwordController,
                         obscureText: _obscurePassword,
                         decoration: _inputDecoration(
+                          context,
                           hint: 'Ingresa tu contraseña',
                           prefixIcon: Icons.lock_outline_rounded,
                           suffixIcon: IconButton(
@@ -263,7 +283,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               _obscurePassword
                                   ? Icons.visibility_off_outlined
                                   : Icons.visibility_outlined,
-                              color: textSoft,
+                              color: softColor,
                             ),
                             onPressed: () {
                               setState(() {
@@ -292,14 +312,15 @@ class _LoginScreenState extends State<LoginScreen> {
                             Navigator.push(
                               context,
                               MaterialPageRoute(
-                                builder: (context) => ForgotPasswordScreen(),
+                                builder: (context) =>
+                                    ForgotPasswordScreen(),
                               ),
                             );
                           },
-                          child: const Text(
+                          child: Text(
                             '¿Olvidó su contraseña?',
                             style: TextStyle(
-                              color: primaryGreen,
+                              color: colorScheme.primary,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -312,9 +333,15 @@ class _LoginScreenState extends State<LoginScreen> {
                           width: double.infinity,
                           padding: const EdgeInsets.all(14),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFFFF1F1),
+                            color: isDark
+                                ? const Color(0xFF2A1818)
+                                : const Color(0xFFFFF1F1),
                             borderRadius: BorderRadius.circular(14),
-                            border: Border.all(color: const Color(0xFFF0C5C5)),
+                            border: Border.all(
+                              color: isDark
+                                  ? const Color(0xFF5A2A2A)
+                                  : const Color(0xFFF0C5C5),
+                            ),
                           ),
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -327,8 +354,10 @@ class _LoginScreenState extends State<LoginScreen> {
                               Expanded(
                                 child: Text(
                                   authProvider.errorMessage!,
-                                  style: const TextStyle(
-                                    color: Color(0xFFB54747),
+                                  style: TextStyle(
+                                    color: isDark
+                                        ? const Color(0xFFFF8A80)
+                                        : const Color(0xFFB54747),
                                     fontSize: 14,
                                   ),
                                 ),
@@ -343,10 +372,12 @@ class _LoginScreenState extends State<LoginScreen> {
                       SizedBox(
                         width: double.infinity,
                         child: ElevatedButton(
-                          onPressed: authProvider.isLoading ? null : _handleLogin,
+                          onPressed:
+                              authProvider.isLoading ? null : _handleLogin,
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: primaryGreen,
-                            disabledBackgroundColor: primaryGreen.withOpacity(0.6),
+                            backgroundColor: colorScheme.primary,
+                            disabledBackgroundColor:
+                                colorScheme.primary.withOpacity(0.6),
                             padding: const EdgeInsets.symmetric(vertical: 17),
                             elevation: 0,
                             shape: RoundedRectangleBorder(
@@ -386,18 +417,20 @@ class _LoginScreenState extends State<LoginScreen> {
                   onPressed: () {
                     Navigator.push(
                       context,
-                      MaterialPageRoute(builder: (context) => RegisterScreen()),
+                      MaterialPageRoute(
+                        builder: (context) => const RegisterScreen(),
+                      ),
                     );
                   },
                   child: RichText(
-                    text: const TextSpan(
+                    text: TextSpan(
                       text: '¿Eres nuevo? ',
-                      style: TextStyle(color: textSoft, fontSize: 14),
+                      style: TextStyle(color: softColor, fontSize: 14),
                       children: [
                         TextSpan(
                           text: 'Crea una cuenta',
                           style: TextStyle(
-                            color: primaryGreen,
+                            color: colorScheme.primary,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
