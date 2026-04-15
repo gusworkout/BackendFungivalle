@@ -19,9 +19,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
-  
-  // NUEVAS VARIABLES PARA PREGUNTA DE SEGURIDAD
   final _securityAnswerController = TextEditingController();
+
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
   bool _acceptTerms = false;
@@ -30,6 +29,38 @@ class _RegisterScreenState extends State<RegisterScreen> {
   String? _selectedQuestionText;
   List<Map<String, dynamic>> _securityQuestions = [];
   bool _loadingQuestions = false;
+
+  static const Color primaryGreen = Color(0xFF2F6B3D);
+  static const Color darkGreen = Color(0xFF1F4D2B);
+  static const Color softGreen = Color(0xFFA8CFA0);
+  static const Color background = Color(0xFFF7F3EC);
+  static const Color brown = Color(0xFF8B6B4A);
+  static const Color textDark = Color(0xFF2B2B2B);
+  static const Color textSoft = Color(0xFF7A7A7A);
+  static const Color fieldFill = Color(0xFFFFFBF7);
+
+  List<Map<String, dynamic>> get _fallbackQuestions => const [
+        {
+          'id': 1,
+          'question_text': '¿Cuál es el nombre de tu mascota favorita?',
+        },
+        {
+          'id': 2,
+          'question_text': '¿Cuál es el apellido de soltera de tu madre?',
+        },
+        {
+          'id': 3,
+          'question_text': '¿En qué ciudad naciste?',
+        },
+        {
+          'id': 4,
+          'question_text': '¿Cuál es el nombre de tu primer colegio?',
+        },
+        {
+          'id': 5,
+          'question_text': '¿Cuál es el nombre de tu mejor amigo/a de la infancia?',
+        },
+      ];
 
   @override
   void initState() {
@@ -43,58 +74,88 @@ class _RegisterScreenState extends State<RegisterScreen> {
     _emailController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
-    _securityAnswerController.dispose(); // NUEVO
+    _securityAnswerController.dispose();
     super.dispose();
   }
 
-  // NUEVO MÉTODO: Cargar preguntas de seguridad
   Future<void> _loadSecurityQuestions() async {
     setState(() => _loadingQuestions = true);
+
     try {
       final response = await http.get(
-        Uri.parse('http://192.168.1.6:8000/security/questions'), // Cambia la IP según tu configuración
+        Uri.parse('http://172.20.10.5:8000/security/questions'),
       );
-      
+
+      List<Map<String, dynamic>> parsedQuestions = [];
+
       if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
-        setState(() {
-          _securityQuestions = List<Map<String, dynamic>>.from(data['questions']);
-        });
+        final dynamic data = jsonDecode(response.body);
+
+        dynamic rawQuestions;
+
+        if (data is Map<String, dynamic>) {
+          if (data['questions'] is List) {
+            rawQuestions = data['questions'];
+          } else if (data['data'] is List) {
+            rawQuestions = data['data'];
+          } else if (data['results'] is List) {
+            rawQuestions = data['results'];
+          }
+        } else if (data is List) {
+          rawQuestions = data;
+        }
+
+        if (rawQuestions is List) {
+          parsedQuestions = rawQuestions
+              .whereType<Map>()
+              .map((item) => Map<String, dynamic>.from(item))
+              .where(
+                (item) =>
+                    item['id'] != null && item['question_text'] != null,
+              )
+              .toList();
+        }
       }
+
+      if (parsedQuestions.isEmpty) {
+        parsedQuestions = List<Map<String, dynamic>>.from(_fallbackQuestions);
+      }
+
+      if (!mounted) return;
+      setState(() {
+        _securityQuestions = parsedQuestions;
+      });
     } catch (e) {
       print('Error cargando preguntas: $e');
-      // En caso de error, usar preguntas por defecto
-      _securityQuestions = [
-        {'id': 1, 'question_text': '¿Cuál es el nombre de tu mascota favorita?'},
-        {'id': 2, 'question_text': '¿Cuál es el apellido de soltera de tu madre?'},
-        {'id': 3, 'question_text': '¿En qué ciudad naciste?'},
-        {'id': 4, 'question_text': '¿Cuál es el nombre de tu primer colegio?'},
-        {'id': 5, 'question_text': '¿Cuál es el nombre de tu mejor amigo/a de la infancia?'},
-      ];
+
+      if (!mounted) return;
+      setState(() {
+        _securityQuestions = List<Map<String, dynamic>>.from(_fallbackQuestions);
+      });
     } finally {
+      if (!mounted) return;
       setState(() => _loadingQuestions = false);
     }
   }
 
-  // MÉTODO MODIFICADO: Ahora incluye pregunta de seguridad
   Future<void> _handleRegister() async {
     if (!_formKey.currentState!.validate()) return;
-    
+
     if (!_acceptTerms) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
+        const SnackBar(
           content: Text('Debes aceptar los términos y condiciones'),
           backgroundColor: Colors.orange,
         ),
       );
       return;
     }
-    
-    // NUEVA VALIDACIÓN: Si incluye pregunta, debe completarla
-    if (_includeSecurityQuestion && 
-        (_selectedQuestionId == null || _securityAnswerController.text.isEmpty)) {
+
+    if (_includeSecurityQuestion &&
+        (_selectedQuestionId == null ||
+            _securityAnswerController.text.isEmpty)) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
+        const SnackBar(
           content: Text('Complete la pregunta de seguridad'),
           backgroundColor: Colors.orange,
         ),
@@ -103,28 +164,24 @@ class _RegisterScreenState extends State<RegisterScreen> {
     }
 
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
-    
-    // NUEVO: Pasar datos de pregunta de seguridad al provider
+
     final success = await authProvider.register(
       email: _emailController.text.trim(),
       fullName: _fullNameController.text.trim(),
       password: _passwordController.text,
       securityQuestionId: _includeSecurityQuestion ? _selectedQuestionId : null,
-      securityAnswer: _includeSecurityQuestion ? _securityAnswerController.text : null,
+      securityAnswer:
+          _includeSecurityQuestion ? _securityAnswerController.text : null,
     );
 
     if (success) {
-      // Navegar a la pantalla principal
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(
-          builder: (context) => ExploreScreen(),
-        ),
+        MaterialPageRoute(builder: (context) => ExploreScreen()),
       );
-      
-      // Mostrar mensaje de éxito
+
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
+        const SnackBar(
           content: Text('¡Cuenta creada exitosamente!'),
           backgroundColor: Colors.green,
         ),
@@ -132,500 +189,654 @@ class _RegisterScreenState extends State<RegisterScreen> {
     }
   }
 
+  void _goToLogin() {
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(builder: (context) => const LoginScreen()),
+    );
+  }
+
+  InputDecoration _inputDecoration({
+    required String hint,
+    IconData? prefixIcon,
+    Widget? suffixIcon,
+  }) {
+    return InputDecoration(
+      hintText: hint,
+      hintStyle: const TextStyle(color: textSoft, fontSize: 14),
+      prefixIcon: prefixIcon != null
+          ? Icon(prefixIcon, color: primaryGreen.withOpacity(0.85))
+          : null,
+      suffixIcon: suffixIcon,
+      filled: true,
+      fillColor: fieldFill,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: BorderSide(color: Colors.grey.shade300),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: BorderSide(color: Colors.grey.shade300),
+      ),
+      focusedBorder: const OutlineInputBorder(
+        borderRadius: BorderRadius.all(Radius.circular(16)),
+        borderSide: BorderSide(color: primaryGreen, width: 1.5),
+      ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: const BorderSide(color: Colors.redAccent),
+      ),
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: const BorderSide(color: Colors.redAccent, width: 1.5),
+      ),
+    );
+  }
+
+  Widget _buildErrorBox(String message) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFF1F1),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFF0C5C5)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(Icons.error_outline_rounded, color: Colors.redAccent),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              message,
+              style: const TextStyle(color: Color(0xFFB54747), fontSize: 14),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSecurityQuestionSection() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF5FAF5),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFD5E7D8)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.security_outlined, color: primaryGreen),
+              const SizedBox(width: 10),
+              const Expanded(
+                child: Text(
+                  'Pregunta de seguridad',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: darkGreen,
+                    fontSize: 16,
+                  ),
+                ),
+              ),
+              Switch(
+                value: _includeSecurityQuestion,
+                onChanged: (value) {
+                  setState(() {
+                    _includeSecurityQuestion = value;
+                    if (!value) {
+                      _selectedQuestionId = null;
+                      _selectedQuestionText = null;
+                      _securityAnswerController.clear();
+                    }
+                  });
+                },
+                activeColor: primaryGreen,
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          const Text(
+            'Es opcional, pero te ayudará a recuperar tu cuenta si olvidas la contraseña.',
+            style: TextStyle(color: textSoft, fontSize: 13, height: 1.4),
+          ),
+          if (_includeSecurityQuestion) ...[
+            const SizedBox(height: 16),
+            Divider(color: Colors.green.shade200),
+            const SizedBox(height: 12),
+            const Text(
+              'Selecciona una pregunta',
+              style: TextStyle(
+                fontWeight: FontWeight.w600,
+                fontSize: 14,
+                color: textDark,
+              ),
+            ),
+            const SizedBox(height: 8),
+            _loadingQuestions
+                ? const Center(
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(vertical: 12),
+                      child: CircularProgressIndicator(color: primaryGreen),
+                    ),
+                  )
+                : DropdownButtonFormField<int>(
+                    isExpanded: true,
+                    menuMaxHeight: 300,
+                    value: _selectedQuestionId,
+                    decoration: InputDecoration(
+                      filled: true,
+                      fillColor: Colors.white,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 14,
+                      ),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        borderSide: BorderSide(color: Colors.grey.shade300),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        borderSide: BorderSide(color: Colors.grey.shade300),
+                      ),
+                      focusedBorder: const OutlineInputBorder(
+                        borderRadius: BorderRadius.all(Radius.circular(16)),
+                        borderSide: BorderSide(color: primaryGreen, width: 1.5),
+                      ),
+                    ),
+                    items: _securityQuestions.map((question) {
+                      return DropdownMenuItem<int>(
+                        value: question['id'] as int,
+                        child: SizedBox(
+                          width: double.infinity,
+                          child: Text(
+                            question['question_text'].toString(),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 14),
+                          ),
+                        ),
+                      );
+                    }).toList(),
+                    onChanged: (value) {
+                      setState(() {
+                        _selectedQuestionId = value;
+                        if (value != null) {
+                          _selectedQuestionText = _securityQuestions.firstWhere(
+                            (q) => q['id'] == value,
+                          )['question_text']
+                              .toString();
+                        }
+                      });
+                    },
+                    validator: (value) {
+                      if (_includeSecurityQuestion && value == null) {
+                        return 'Seleccione una pregunta';
+                      }
+                      return null;
+                    },
+                    hint: const Text(
+                      'Elige una pregunta',
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+            const SizedBox(height: 16),
+            TextFormField(
+              controller: _securityAnswerController,
+              decoration: _inputDecoration(
+                hint: 'Tu respuesta a la pregunta',
+                prefixIcon: Icons.edit_outlined,
+              ),
+              validator: (value) {
+                if (_includeSecurityQuestion &&
+                    (value == null || value.isEmpty)) {
+                  return 'Ingrese una respuesta';
+                }
+                return null;
+              },
+            ),
+            const SizedBox(height: 10),
+            const Text(
+              'Guarda esta respuesta tal como la recuerdes. La necesitarás para recuperar tu contraseña.',
+              style: TextStyle(
+                fontSize: 12,
+                color: textSoft,
+                fontStyle: FontStyle.italic,
+                height: 1.4,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final authProvider = Provider.of<AuthProvider>(context);
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: background,
+      appBar: AppBar(
+        backgroundColor: background,
+        elevation: 0,
+        centerTitle: true,
+        title: const Text(
+          'Crear cuenta',
+          style: TextStyle(color: textDark, fontWeight: FontWeight.w700),
+        ),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: textDark),
+          onPressed: _goToLogin,
+        ),
+      ),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24.0),
+          padding: EdgeInsets.fromLTRB(
+            20,
+            8,
+            20,
+            MediaQuery.of(context).padding.bottom + 24,
+          ),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Logo y título
-              Center(
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 26,
+                ),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [primaryGreen, darkGreen],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  borderRadius: BorderRadius.circular(28),
+                  boxShadow: [
+                    BoxShadow(
+                      color: primaryGreen.withOpacity(0.20),
+                      blurRadius: 18,
+                      offset: const Offset(0, 8),
+                    ),
+                  ],
+                ),
                 child: Column(
                   children: [
-                    SizedBox(height: 20),
-                    Text(
-                      'FungiValle',
-                      style: TextStyle(
-                        fontSize: 32,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.green[800],
+                    Container(
+                      height: 74,
+                      width: 74,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withOpacity(0.14),
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: Colors.white.withOpacity(0.25),
+                          width: 1.2,
+                        ),
+                      ),
+                      child: const Icon(
+                        Icons.person_add_alt_1_rounded,
+                        color: Colors.white,
+                        size: 34,
                       ),
                     ),
-                    SizedBox(height: 40),
-                    Text(
-                      'Entra en el club Micólogos!',
-                      style: TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    SizedBox(height: 8),
-                    Text(
-                      'Comienza a documentar especies de hongos en Valledupar, Colombia.',
+                    const SizedBox(height: 16),
+                    const Text(
+                      'Únete a FungiValle',
                       textAlign: TextAlign.center,
                       style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 28,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Crea tu cuenta para documentar e identificar especies de hongos en Valledupar.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: Colors.white.withOpacity(0.88),
                         fontSize: 14,
-                        color: Colors.grey[600],
+                        height: 1.4,
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    OutlinedButton.icon(
+                      onPressed: _goToLogin,
+                      icon: const Icon(Icons.arrow_back_rounded, size: 18),
+                      label: const Text('Volver al login'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: Colors.white,
+                        side: BorderSide(color: Colors.white.withOpacity(0.45)),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 18,
+                          vertical: 12,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
                       ),
                     ),
                   ],
                 ),
               ),
-              
-              SizedBox(height: 40),
-              
-              // Formulario de registro
-              Form(
-                key: _formKey,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Nombre completo',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w500,
-                        fontSize: 14,
-                      ),
+              const SizedBox(height: 22),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(22),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(24),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.05),
+                      blurRadius: 18,
+                      offset: const Offset(0, 8),
                     ),
-                    SizedBox(height: 8),
-                    TextFormField(
-                      controller: _fullNameController,
-                      decoration: InputDecoration(
-                        hintText: 'Ingresa tu nombre completo',
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        filled: true,
-                        fillColor: Colors.grey[100],
-                      ),
-                      validator: (value) {
-                        if (value == null || value.isEmpty) {
-                          return 'Por favor ingresa tu nombre completo';
-                        }
-                        if (value.length < 3) {
-                          return 'El nombre debe tener al menos 3 caracteres';
-                        }
-                        return null;
-                      },
-                    ),
-                    
-                    SizedBox(height: 20),
-                    
-                    Text(
-                      'Correo',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w500,
-                        fontSize: 14,
-                      ),
-                    ),
-                    SizedBox(height: 8),
-                    TextFormField(
-                      controller: _emailController,
-                      decoration: InputDecoration(
-                        hintText: 'ejemplo@email.com',
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        filled: true,
-                        fillColor: Colors.grey[100],
-                      ),
-                      keyboardType: TextInputType.emailAddress,
-                      validator: (value) {
-                        if (value == null || value.isEmpty) {
-                          return 'Por favor ingresa tu correo';
-                        }
-                        if (!value.contains('@')) {
-                          return 'Correo inválido';
-                        }
-                        return null;
-                      },
-                    ),
-                    
-                    SizedBox(height: 20),
-                    
-                    Text(
-                      'Contraseña',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w500,
-                        fontSize: 14,
-                      ),
-                    ),
-                    SizedBox(height: 8),
-                    TextFormField(
-                      controller: _passwordController,
-                      decoration: InputDecoration(
-                        hintText: 'Crear una contraseña',
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        filled: true,
-                        fillColor: Colors.grey[100],
-                        suffixIcon: IconButton(
-                          icon: Icon(
-                            _obscurePassword
-                                ? Icons.visibility_off
-                                : Icons.visibility,
-                          ),
-                          onPressed: () {
-                            setState(() {
-                              _obscurePassword = !_obscurePassword;
-                            });
-                          },
+                  ],
+                ),
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Completa tu registro',
+                        style: TextStyle(
+                          fontSize: 24,
+                          fontWeight: FontWeight.w700,
+                          color: textDark,
                         ),
                       ),
-                      obscureText: _obscurePassword,
-                      validator: (value) {
-                        if (value == null || value.isEmpty) {
-                          return 'Por favor crea una contraseña';
-                        }
-                        if (value.length < 6) {
-                          return 'La contraseña debe tener al menos 6 caracteres';
-                        }
-                        return null;
-                      },
-                    ),
-                    
-                    SizedBox(height: 20),
-                    
-                    Text(
-                      'Confirmar contraseña',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w500,
-                        fontSize: 14,
-                      ),
-                    ),
-                    SizedBox(height: 8),
-                    TextFormField(
-                      controller: _confirmPasswordController,
-                      decoration: InputDecoration(
-                        hintText: 'Repite tu contraseña',
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        filled: true,
-                        fillColor: Colors.grey[100],
-                        suffixIcon: IconButton(
-                          icon: Icon(
-                            _obscureConfirmPassword
-                                ? Icons.visibility_off
-                                : Icons.visibility,
-                          ),
-                          onPressed: () {
-                            setState(() {
-                              _obscureConfirmPassword = !_obscureConfirmPassword;
-                            });
-                          },
+                      const SizedBox(height: 6),
+                      const Text(
+                        'Ingresa tus datos para crear una cuenta nueva.',
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: textSoft,
+                          height: 1.4,
                         ),
                       ),
-                      obscureText: _obscureConfirmPassword,
-                      validator: (value) {
-                        if (value == null || value.isEmpty) {
-                          return 'Por favor confirma tu contraseña';
-                        }
-                        if (value != _passwordController.text) {
-                          return 'Las contraseñas no coinciden';
-                        }
-                        return null;
-                      },
-                    ),
-                    
-                    SizedBox(height: 20),
-                    
-                    // NUEVO: Pregunta de seguridad
-                    Container(
-                      decoration: BoxDecoration(
-                        color: Colors.green[50],
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: Colors.green[100]!),
+                      const SizedBox(height: 24),
+
+                      const Text(
+                        'Nombre completo',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 14,
+                          color: textDark,
+                        ),
                       ),
-                      padding: EdgeInsets.all(16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Icon(Icons.security, color: Colors.green[700]),
-                              SizedBox(width: 10),
-                              Expanded(
-                                child: Text(
-                                  'Pregunta de seguridad (Opcional)',
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.w600,
-                                    color: Colors.green[800],
-                                  ),
-                                ),
-                              ),
-                              Switch(
-                                value: _includeSecurityQuestion,
-                                onChanged: (value) {
-                                  setState(() {
-                                    _includeSecurityQuestion = value;
-                                    if (!value) {
-                                      _selectedQuestionId = null;
-                                      _securityAnswerController.clear();
-                                    }
-                                  });
-                                },
-                                activeColor: Colors.green[700],
-                              ),
-                            ],
-                          ),
-                          
-                          if (_includeSecurityQuestion) ...[
-                            SizedBox(height: 15),
-                            Divider(color: Colors.green[200]),
-                            SizedBox(height: 10),
-                            
-                            Text(
-                              'Selecciona una pregunta:',
-                              style: TextStyle(
-                                fontWeight: FontWeight.w500,
-                                fontSize: 14,
-                              ),
+                      const SizedBox(height: 8),
+                      TextFormField(
+                        controller: _fullNameController,
+                        decoration: _inputDecoration(
+                          hint: 'Ingresa tu nombre completo',
+                          prefixIcon: Icons.person_outline_rounded,
+                        ),
+                        validator: (value) {
+                          if (value == null || value.isEmpty) {
+                            return 'Por favor ingresa tu nombre completo';
+                          }
+                          if (value.length < 3) {
+                            return 'El nombre debe tener al menos 3 caracteres';
+                          }
+                          return null;
+                        },
+                      ),
+
+                      const SizedBox(height: 18),
+
+                      const Text(
+                        'Correo electrónico',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 14,
+                          color: textDark,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      TextFormField(
+                        controller: _emailController,
+                        decoration: _inputDecoration(
+                          hint: 'ejemplo@email.com',
+                          prefixIcon: Icons.mail_outline_rounded,
+                        ),
+                        keyboardType: TextInputType.emailAddress,
+                        validator: (value) {
+                          if (value == null || value.isEmpty) {
+                            return 'Por favor ingresa tu correo';
+                          }
+                          if (!value.contains('@')) {
+                            return 'Correo inválido';
+                          }
+                          return null;
+                        },
+                      ),
+
+                      const SizedBox(height: 18),
+
+                      const Text(
+                        'Contraseña',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 14,
+                          color: textDark,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      TextFormField(
+                        controller: _passwordController,
+                        obscureText: _obscurePassword,
+                        decoration: _inputDecoration(
+                          hint: 'Crear una contraseña',
+                          prefixIcon: Icons.lock_outline_rounded,
+                          suffixIcon: IconButton(
+                            icon: Icon(
+                              _obscurePassword
+                                  ? Icons.visibility_off_outlined
+                                  : Icons.visibility_outlined,
+                              color: textSoft,
                             ),
-                            SizedBox(height: 8),
-                            
-                            _loadingQuestions
-                                ? Center(child: CircularProgressIndicator(color: Colors.green[700]))
-                                : Container(
-                                    decoration: BoxDecoration(
-                                      borderRadius: BorderRadius.circular(8),
-                                      border: Border.all(color: Colors.grey[300]!),
-                                    ),
-                                    child: DropdownButtonFormField<int>(
-                                      value: _selectedQuestionId,
-                                      decoration: InputDecoration(
-                                        border: InputBorder.none,
-                                        contentPadding: EdgeInsets.symmetric(horizontal: 12),
-                                      ),
-                                      items: _securityQuestions.map((question) {
-                                        return DropdownMenuItem<int>(
-                                          value: question['id'],
-                                          child: Text(
-                                            question['question_text'],
-                                            style: TextStyle(fontSize: 14),
-                                            maxLines: 2,
-                                          ),
-                                        );
-                                      }).toList(),
-                                      onChanged: (value) {
-                                        setState(() {
-                                          _selectedQuestionId = value;
-                                          _selectedQuestionText = _securityQuestions
-                                              .firstWhere((q) => q['id'] == value)['question_text'];
-                                        });
-                                      },
-                                      validator: (value) {
-                                        if (_includeSecurityQuestion && value == null) {
-                                          return 'Seleccione una pregunta';
-                                        }
-                                        return null;
-                                      },
-                                      hint: Text('Elige una pregunta'),
-                                    ),
-                                  ),
-                            
-                            SizedBox(height: 15),
-                            
-                            Text(
-                              'Respuesta:',
-                              style: TextStyle(
-                                fontWeight: FontWeight.w500,
-                                fontSize: 14,
-                              ),
-                            ),
-                            SizedBox(height: 8),
-                            TextFormField(
-                              controller: _securityAnswerController,
-                              decoration: InputDecoration(
-                                hintText: 'Tu respuesta a la pregunta',
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                                filled: true,
-                                fillColor: Colors.white,
-                              ),
-                              validator: (value) {
-                                if (_includeSecurityQuestion && 
-                                    (value == null || value.isEmpty)) {
-                                  return 'Ingrese una respuesta';
-                                }
-                                return null;
-                              },
-                            ),
-                            
-                            SizedBox(height: 10),
-                            Text(
-                              'Esta pregunta te ayudará a recuperar tu contraseña si la olvidas.',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: Colors.grey[600],
-                                fontStyle: FontStyle.italic,
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                    
-                    SizedBox(height: 20),
-                    
-                    // Términos y condiciones
-                    Row(
-                      children: [
-                        Checkbox(
-                          value: _acceptTerms,
-                          onChanged: (value) {
-                            setState(() {
-                              _acceptTerms = value!;
-                            });
-                          },
-                          activeColor: Colors.green[700],
-                        ),
-                        Expanded(
-                          child: Text.rich(
-                            TextSpan(
-                              text: 'Acepto los ',
-                              style: TextStyle(color: Colors.grey[700]),
-                              children: [
-                                TextSpan(
-                                  text: 'Términos y condiciones',
-                                  style: TextStyle(
-                                    color: Colors.green[700],
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                                TextSpan(text: ' y '),
-                                TextSpan(
-                                  text: 'Política de privacidad',
-                                  style: TextStyle(
-                                    color: Colors.green[700],
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                                TextSpan(text: '.'),
-                              ],
-                            ),
+                            onPressed: () {
+                              setState(() {
+                                _obscurePassword = !_obscurePassword;
+                              });
+                            },
                           ),
                         ),
-                      ],
-                    ),
-                    
-                    SizedBox(height: 20),
-                    
-                    // Mensaje de error
-                    if (authProvider.errorMessage != null)
+                        validator: (value) {
+                          if (value == null || value.isEmpty) {
+                            return 'Por favor crea una contraseña';
+                          }
+                          if (value.length < 6) {
+                            return 'La contraseña debe tener al menos 6 caracteres';
+                          }
+                          return null;
+                        },
+                      ),
+
+                      const SizedBox(height: 18),
+
+                      const Text(
+                        'Confirmar contraseña',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 14,
+                          color: textDark,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      TextFormField(
+                        controller: _confirmPasswordController,
+                        obscureText: _obscureConfirmPassword,
+                        decoration: _inputDecoration(
+                          hint: 'Repite tu contraseña',
+                          prefixIcon: Icons.lock_reset_outlined,
+                          suffixIcon: IconButton(
+                            icon: Icon(
+                              _obscureConfirmPassword
+                                  ? Icons.visibility_off_outlined
+                                  : Icons.visibility_outlined,
+                              color: textSoft,
+                            ),
+                            onPressed: () {
+                              setState(() {
+                                _obscureConfirmPassword =
+                                    !_obscureConfirmPassword;
+                              });
+                            },
+                          ),
+                        ),
+                        validator: (value) {
+                          if (value == null || value.isEmpty) {
+                            return 'Por favor confirma tu contraseña';
+                          }
+                          if (value != _passwordController.text) {
+                            return 'Las contraseñas no coinciden';
+                          }
+                          return null;
+                        },
+                      ),
+
+                      const SizedBox(height: 20),
+
+                      _buildSecurityQuestionSection(),
+
+                      const SizedBox(height: 18),
+
                       Container(
-                        padding: EdgeInsets.all(12),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 8,
+                        ),
                         decoration: BoxDecoration(
-                          color: Colors.red[50],
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: Colors.red[200] ?? Colors.red),
+                          color: const Color(0xFFF8F7F4),
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: const Color(0xFFE7E0D6)),
                         ),
                         child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Icon(Icons.error_outline, color: Colors.red),
-                            SizedBox(width: 10),
+                            Checkbox(
+                              value: _acceptTerms,
+                              onChanged: (value) {
+                                setState(() {
+                                  _acceptTerms = value ?? false;
+                                });
+                              },
+                              activeColor: primaryGreen,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                            ),
                             Expanded(
-                              child: Text(
-                                authProvider.errorMessage!,
-                                style: TextStyle(color: Colors.red[700]),
+                              child: Padding(
+                                padding: const EdgeInsets.only(top: 10),
+                                child: Text.rich(
+                                  TextSpan(
+                                    text: 'Acepto los ',
+                                    style: const TextStyle(
+                                      color: textSoft,
+                                      height: 1.4,
+                                    ),
+                                    children: const [
+                                      TextSpan(
+                                        text: 'Términos y condiciones',
+                                        style: TextStyle(
+                                          color: primaryGreen,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                      TextSpan(text: ' y '),
+                                      TextSpan(
+                                        text: 'Política de privacidad',
+                                        style: TextStyle(
+                                          color: primaryGreen,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                      TextSpan(text: '.'),
+                                    ],
+                                  ),
+                                ),
                               ),
                             ),
                           ],
                         ),
                       ),
-                    
-                    if (authProvider.errorMessage != null)
-                      SizedBox(height: 20),
-                    
-                    // Botón de registro
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton(
-                        onPressed: authProvider.isLoading ? null : _handleRegister,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.green[700],
-                          padding: EdgeInsets.symmetric(vertical: 16),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                        ),
-                        child: authProvider.isLoading
-                            ? SizedBox(
-                                height: 20,
-                                width: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  valueColor: AlwaysStoppedAnimation(Colors.white),
-                                ),
-                              )
-                            : Text(
-                                'Crear cuenta',
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w600,
-                                  color: Colors.white,
-                                ),
-                              ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              
-              SizedBox(height: 20),
-              
-              // Login
-              Center(
-                child: TextButton(
-                  onPressed: () {
-                    Navigator.pushReplacement(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => LoginScreen(),
-                      ),
-                    );
-                  },
-                  child: RichText(
-                    text: TextSpan(
-                      text: 'Ya tienes una cuenta? ',
-                      style: TextStyle(color: Colors.grey[700]),
-                      children: [
-                        TextSpan(
-                          text: 'Inicia sesión',
-                          style: TextStyle(
-                            color: Colors.green[700],
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
+
+                      const SizedBox(height: 20),
+
+                      if (authProvider.errorMessage != null) ...[
+                        _buildErrorBox(authProvider.errorMessage!),
+                        const SizedBox(height: 20),
                       ],
-                    ),
+
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton(
+                          onPressed:
+                              authProvider.isLoading ? null : _handleRegister,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: primaryGreen,
+                            disabledBackgroundColor:
+                                primaryGreen.withOpacity(0.6),
+                            padding: const EdgeInsets.symmetric(vertical: 17),
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                          ),
+                          child: authProvider.isLoading
+                              ? const SizedBox(
+                                  height: 22,
+                                  width: 22,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2.2,
+                                    valueColor: AlwaysStoppedAnimation<Color>(
+                                      Colors.white,
+                                    ),
+                                  ),
+                                )
+                              : const Text(
+                                  'Crear cuenta',
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w700,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
-              
-              SizedBox(height: 40),
-              
-              // Localización
-              Center(
-                child: Text(
-                  'VALLEDUPAR, COLOMBIA',
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: Colors.grey[600],
-                    letterSpacing: 2,
+              const SizedBox(height: 16),
+              TextButton(
+                onPressed: _goToLogin,
+                child: RichText(
+                  text: const TextSpan(
+                    text: '¿Ya tienes una cuenta? ',
+                    style: TextStyle(color: textSoft),
+                    children: [
+                      TextSpan(
+                        text: 'Inicia sesión',
+                        style: TextStyle(
+                          color: primaryGreen,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
-              
-              SizedBox(height: 40),
             ],
           ),
         ),

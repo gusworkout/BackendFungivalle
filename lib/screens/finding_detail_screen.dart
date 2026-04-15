@@ -1,7 +1,4 @@
-// lib/screens/finding_detail_screen.dart
-
 import 'package:flutter/material.dart';
-import 'package:share_plus/share_plus.dart';
 import '../services/api_service.dart';
 
 class FindingDetailScreen extends StatefulWidget {
@@ -21,13 +18,20 @@ class FindingDetailScreen extends StatefulWidget {
 class _FindingDetailScreenState extends State<FindingDetailScreen> {
   bool _isDeleting = false;
 
+  static const Color primaryGreen = Color(0xFF2F6B3D);
+  static const Color darkGreen = Color(0xFF1F4D2B);
+
   Future<void> _eliminarHallazgo() async {
-    // Confirmar antes de eliminar
     final confirm = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+        ),
         title: const Text('Eliminar hallazgo'),
-        content: const Text('¿Estás seguro de que quieres eliminar este hallazgo? Esta acción no se puede deshacer.'),
+        content: const Text(
+          '¿Estás seguro de que quieres eliminar este hallazgo? Esta acción no se puede deshacer.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -47,7 +51,7 @@ class _FindingDetailScreenState extends State<FindingDetailScreen> {
     setState(() => _isDeleting = true);
 
     try {
-      final result = await ApiService.deleteFinding(
+      await ApiService.deleteFinding(
         findingId: widget.finding['id'],
         userId: widget.finding['user_id'],
       );
@@ -59,10 +63,9 @@ class _FindingDetailScreenState extends State<FindingDetailScreen> {
             backgroundColor: Colors.green,
           ),
         );
-        
-        // Volver a la pantalla anterior (ExploreScreen) y refrescar
+
         widget.onDelete();
-        Navigator.pop(context); // Para que ExploreScreen recargue
+        Navigator.pop(context);
       }
     } catch (e) {
       if (mounted) {
@@ -80,292 +83,69 @@ class _FindingDetailScreenState extends State<FindingDetailScreen> {
     }
   }
 
-  Future<void> _compartirHallazgo() async {
-    final speciesName = widget.finding['species_name'] ?? 
-                        widget.finding['user_suggestion'] ?? 
-                        'Hongo sin identificar';
-    final confidence = (widget.finding['confidence_score'] as double?) ?? 0.0;
-    final location = widget.finding['location_name'] ?? 'Ubicación no registrada';
-    final dateFound = widget.finding['date_found'];
-    final notes = widget.finding['user_notes'];
-    
-    String message = '🍄 ¡He encontrado un hongo!\n\n';
-    message += 'Especie: ${speciesName.replaceAll('_', ' ')}\n';
-    message += 'Confianza: ${(confidence * 100).toStringAsFixed(0)}%\n';
-    message += 'Ubicación: $location\n';
-    if (dateFound != null) {
-      message += 'Fecha: ${_formatDate(dateFound)}\n';
-    }
-    if (notes != null && notes.isNotEmpty) {
-      message += 'Notas: $notes\n';
-    }
-    message += '\n🌍 FungiValle - Identificación de hongos en Valledupar';
-    
-    await Share.share(message);
-  }
+  Widget _buildSectionCard(
+    BuildContext context, {
+    required Widget child,
+    EdgeInsets padding = const EdgeInsets.all(18),
+    Color? customColor,
+    BoxBorder? customBorder,
+  }) {
+    final theme = Theme.of(context);
 
-  @override
-  Widget build(BuildContext context) {
-    final speciesName = widget.finding['species_name'] ?? 
-                        widget.finding['user_suggestion'] ?? 
-                        'Hongo sin identificar';
-    final confidence = (widget.finding['confidence_score'] as double?) ?? 0.0;
-    final dateFound = widget.finding['date_found'];
-    final location = widget.finding['location_name'];
-    final notes = widget.finding['user_notes'];
-    final imageUrl = widget.finding['image_url'];
-
-    return Scaffold(
-      backgroundColor: Colors.grey[50],
-      appBar: AppBar(
-        title: Text(
-          speciesName.replaceAll('_', ' '),
-          style: const TextStyle(fontSize: 18),
-        ),
-        backgroundColor: Colors.green[800],
-        foregroundColor: Colors.white,
-        elevation: 0,
-        actions: [
-          // Botón compartir
-          IconButton(
-            icon: const Icon(Icons.share),
-            onPressed: _isDeleting ? null : _compartirHallazgo,
-          ),
-          // Botón eliminar
-          IconButton(
-            icon: const Icon(Icons.delete_outline),
-            onPressed: _isDeleting ? null : _eliminarHallazgo,
-            color: Colors.red[300],
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: padding,
+      decoration: BoxDecoration(
+        color: customColor ?? theme.cardColor,
+        borderRadius: BorderRadius.circular(20),
+        border: customBorder,
+        boxShadow: [
+          BoxShadow(
+            color: theme.brightness == Brightness.dark
+                ? Colors.black.withOpacity(0.20)
+                : Colors.black.withOpacity(0.05),
+            blurRadius: 12,
+            offset: const Offset(0, 6),
           ),
         ],
       ),
-      body: _isDeleting
-          ? const Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  CircularProgressIndicator(),
-                  SizedBox(height: 16),
-                  Text('Eliminando hallazgo...'),
-                ],
-              ),
-            )
-          : SingleChildScrollView(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Imagen grande
-                  Container(
-                    height: 350,
-                    width: double.infinity,
-                    decoration: BoxDecoration(
-                      color: Colors.grey[200],
-                      image: imageUrl != null && imageUrl.isNotEmpty
-                          ? DecorationImage(
-                              image: NetworkImage(ApiService.getImageUrl(imageUrl)),
-                              fit: BoxFit.cover,
-                              onError: (exception, stackTrace) {
-                                print('Error cargando imagen: $exception');
-                              }
-                            )
-                          : null,
-                    ),
-                    child: imageUrl == null || imageUrl.isEmpty
-                        ? Center(
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(
-                                  Icons.image_not_supported,
-                                  size: 64,
-                                  color: Colors.grey[400],
-                                ),
-                                const SizedBox(height: 8),
-                                Text(
-                                  'Sin imagen',
-                                  style: TextStyle(color: Colors.grey[500]),
-                                ),
-                              ],
-                            ),
-                          )
-                        : null,
-                  ),
-
-                  // Contenido
-                  Padding(
-                    padding: const EdgeInsets.all(20),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // Nombre de la especie
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                speciesName.replaceAll('_', ' '),
-                                style: const TextStyle(
-                                  fontSize: 24,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 6,
-                              ),
-                              decoration: BoxDecoration(
-                                color: _getConfidenceColor(confidence),
-                                borderRadius: BorderRadius.circular(20),
-                              ),
-                              child: Text(
-                                '${(confidence * 100).toStringAsFixed(0)}%',
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 14,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-
-                        const SizedBox(height: 8),
-
-                        // Nombre científico (si aplica)
-                        if (widget.finding['species_name'] != null && 
-                            widget.finding['species_name'] != widget.finding['user_suggestion'])
-                          Text(
-                            'Nombre científico: ${widget.finding['species_name']}',
-                            style: TextStyle(
-                              fontSize: 14,
-                              color: Colors.grey[600],
-                              fontStyle: FontStyle.italic,
-                            ),
-                          ),
-
-                        // Sugerencia del usuario (si aplica)
-                        if (widget.finding['user_suggestion'] != null && 
-                            widget.finding['user_suggestion'] != widget.finding['species_name'])
-                          Container(
-                            margin: const EdgeInsets.only(top: 4),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.blue[50],
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(Icons.person, size: 14, color: Colors.blue[700]),
-                                const SizedBox(width: 4),
-                                Text(
-                                  'Sugerido por usuario: ${widget.finding['user_suggestion']}',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: Colors.blue[700],
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-
-                        const SizedBox(height: 20),
-
-                        // Información de ubicación
-                        if (location != null && location.isNotEmpty)
-                          _buildInfoCard(
-                            icon: Icons.location_on,
-                            title: 'Ubicación',
-                            content: location,
-                            color: Colors.blue,
-                          ),
-
-                        // Información de fecha
-                        if (dateFound != null)
-                          _buildInfoCard(
-                            icon: Icons.calendar_today,
-                            title: 'Fecha del hallazgo',
-                            content: _formatDate(dateFound),
-                            color: Colors.purple,
-                          ),
-
-                        // Notas del usuario
-                        if (notes != null && notes.isNotEmpty)
-                          _buildInfoCard(
-                            icon: Icons.description,
-                            title: 'Notas',
-                            content: notes,
-                            color: Colors.teal,
-                          ),
-
-                        // Toxicidad
-                        _buildInfoCard(
-                          icon: Icons.warning,
-                          title: 'Toxicidad',
-                          content: _getToxicityInfo(speciesName),
-                          color: Colors.red,
-                          isWarning: true,
-                        ),
-
-                        // Hábitat
-                        _buildInfoCard(
-                          icon: Icons.forest,
-                          title: 'Hábitat',
-                          content: _getHabitatInfo(speciesName),
-                          color: Colors.green,
-                        ),
-
-                        // Usos
-                        _buildInfoCard(
-                          icon: Icons.medical_services,
-                          title: 'Usos',
-                          content: _getUsesInfo(speciesName),
-                          color: Colors.orange,
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
+      child: child,
     );
   }
 
-  Widget _buildInfoCard({
+  Widget _buildInfoCard(
+    BuildContext context, {
     required IconData icon,
     required String title,
     required String content,
     required Color color,
     bool isWarning = false,
   }) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 16),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: isWarning ? Colors.red[50] : Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: isWarning ? Colors.red[200]! : Colors.grey[200]!,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.grey.withOpacity(0.05),
-            blurRadius: 4,
-            offset: const Offset(0, 2),
-          ),
-        ],
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final titleColor = theme.textTheme.bodySmall?.color?.withOpacity(0.78) ??
+        Colors.grey;
+    final contentColor = isWarning
+        ? (isDark ? const Color(0xFFFF8A80) : Colors.red[800]!)
+        : (theme.textTheme.bodyLarge?.color ?? Colors.white);
+
+    return _buildSectionCard(
+      context,
+      customColor: isWarning
+          ? (isDark ? const Color(0xFF2A1818) : const Color(0xFFFFF5F5))
+          : theme.cardColor,
+      customBorder: Border.all(
+        color: isWarning
+            ? (isDark ? const Color(0xFF5A2A2A) : const Color(0xFFF2CACA))
+            : theme.dividerColor,
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
-            padding: const EdgeInsets.all(8),
+            padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: color.withOpacity(0.1),
+              color: color.withOpacity(0.12),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Icon(icon, color: color, size: 20),
@@ -379,17 +159,18 @@ class _FindingDetailScreenState extends State<FindingDetailScreen> {
                   title,
                   style: TextStyle(
                     fontSize: 12,
-                    color: Colors.grey[600],
-                    fontWeight: FontWeight.w500,
+                    color: titleColor,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 6),
                 Text(
                   content,
                   style: TextStyle(
                     fontSize: 14,
-                    fontWeight: isWarning ? FontWeight.w600 : FontWeight.normal,
-                    color: isWarning ? Colors.red[800] : Colors.grey[800],
+                    height: 1.45,
+                    fontWeight: isWarning ? FontWeight.w600 : FontWeight.w400,
+                    color: contentColor,
                   ),
                 ),
               ],
@@ -560,5 +341,266 @@ class _FindingDetailScreenState extends State<FindingDetailScreen> {
     if (lowerName.contains('phallus')) return 'Gastronómico (en fase de huevo)';
     if (lowerName.contains('mutinus')) return 'Ecológico';
     return 'Sin usos registrados';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final titleColor = theme.textTheme.titleLarge?.color ?? Colors.white;
+    final textColor = theme.textTheme.bodyLarge?.color ?? Colors.white;
+    final softColor =
+        theme.textTheme.bodySmall?.color?.withOpacity(0.8) ?? Colors.grey;
+
+    final speciesName =
+        widget.finding['species_name'] ??
+        widget.finding['user_suggestion'] ??
+        'Hongo sin identificar';
+    final confidence = (widget.finding['confidence_score'] as double?) ?? 0.0;
+    final dateFound = widget.finding['date_found'];
+    final location = widget.finding['location_name'];
+    final notes = widget.finding['user_notes'];
+    final imageUrl = widget.finding['image_url'];
+
+    return Scaffold(
+      backgroundColor: theme.scaffoldBackgroundColor,
+      appBar: AppBar(
+        backgroundColor: theme.scaffoldBackgroundColor,
+        foregroundColor:
+            theme.appBarTheme.foregroundColor ?? titleColor,
+        elevation: 0,
+        title: Text(
+          speciesName.replaceAll('_', ' '),
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+            color: theme.appBarTheme.foregroundColor ?? titleColor,
+          ),
+        ),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.delete_outline_rounded),
+            onPressed: _isDeleting ? null : _eliminarHallazgo,
+            color: Colors.red[300],
+          ),
+        ],
+      ),
+      body: _isDeleting
+          ? const Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  CircularProgressIndicator(),
+                  SizedBox(height: 16),
+                  Text('Eliminando hallazgo...'),
+                ],
+              ),
+            )
+          : SafeArea(
+              child: SingleChildScrollView(
+                padding: EdgeInsets.only(
+                  bottom: MediaQuery.of(context).padding.bottom + 28,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      height: 360,
+                      width: double.infinity,
+                      decoration: BoxDecoration(
+                        color: theme.brightness == Brightness.dark
+                            ? const Color(0xFF1E1E1E)
+                            : Colors.grey[200],
+                        image: imageUrl != null && imageUrl.isNotEmpty
+                            ? DecorationImage(
+                                image: NetworkImage(
+                                  ApiService.getImageUrl(imageUrl),
+                                ),
+                                fit: BoxFit.cover,
+                                onError: (exception, stackTrace) {
+                                  print('Error cargando imagen: $exception');
+                                },
+                              )
+                            : null,
+                      ),
+                      child: imageUrl == null || imageUrl.isEmpty
+                          ? Center(
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(
+                                    Icons.image_not_supported_outlined,
+                                    size: 64,
+                                    color: softColor,
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    'Sin imagen',
+                                    style: TextStyle(color: softColor),
+                                  ),
+                                ],
+                              ),
+                            )
+                          : null,
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _buildSectionCard(
+                            context,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        speciesName.replaceAll('_', ' '),
+                                        style: TextStyle(
+                                          fontSize: 24,
+                                          fontWeight: FontWeight.w800,
+                                          color: titleColor,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 12,
+                                        vertical: 7,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: _getConfidenceColor(confidence),
+                                        borderRadius: BorderRadius.circular(20),
+                                      ),
+                                      child: Text(
+                                        '${(confidence * 100).toStringAsFixed(0)}%',
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontWeight: FontWeight.w700,
+                                          fontSize: 14,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 8),
+                                if (widget.finding['species_name'] != null &&
+                                    widget.finding['species_name'] !=
+                                        widget.finding['user_suggestion'])
+                                  Text(
+                                    'Nombre científico: ${widget.finding['species_name']}',
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      color: softColor,
+                                      fontStyle: FontStyle.italic,
+                                    ),
+                                  ),
+                                if (widget.finding['user_suggestion'] != null &&
+                                    widget.finding['user_suggestion'] !=
+                                        widget.finding['species_name'])
+                                  Container(
+                                    margin: const EdgeInsets.only(top: 10),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 6,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: theme.brightness == Brightness.dark
+                                          ? const Color(0xFF1D2A3A)
+                                          : const Color(0xFFEFF6FF),
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          Icons.person_outline_rounded,
+                                          size: 14,
+                                          color: theme.brightness ==
+                                                  Brightness.dark
+                                              ? const Color(0xFF8AB4F8)
+                                              : Colors.blue[700],
+                                        ),
+                                        const SizedBox(width: 4),
+                                        Flexible(
+                                          child: Text(
+                                            'Sugerido por usuario: ${widget.finding['user_suggestion']}',
+                                            style: TextStyle(
+                                              fontSize: 12,
+                                              color: theme.brightness ==
+                                                      Brightness.dark
+                                                  ? const Color(0xFF8AB4F8)
+                                                  : Colors.blue[700],
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+
+                          if (location != null && location.isNotEmpty)
+                            _buildInfoCard(
+                              context,
+                              icon: Icons.location_on_outlined,
+                              title: 'Ubicación',
+                              content: location,
+                              color: Colors.blue,
+                            ),
+
+                          if (dateFound != null)
+                            _buildInfoCard(
+                              context,
+                              icon: Icons.calendar_today_outlined,
+                              title: 'Fecha del hallazgo',
+                              content: _formatDate(dateFound),
+                              color: Colors.purple,
+                            ),
+
+                          if (notes != null && notes.isNotEmpty)
+                            _buildInfoCard(
+                              context,
+                              icon: Icons.description_outlined,
+                              title: 'Notas',
+                              content: notes,
+                              color: Colors.teal,
+                            ),
+
+                          _buildInfoCard(
+                            context,
+                            icon: Icons.warning_amber_rounded,
+                            title: 'Toxicidad',
+                            content: _getToxicityInfo(speciesName),
+                            color: Colors.red,
+                            isWarning: true,
+                          ),
+
+                          _buildInfoCard(
+                            context,
+                            icon: Icons.forest_outlined,
+                            title: 'Hábitat',
+                            content: _getHabitatInfo(speciesName),
+                            color: Colors.green,
+                          ),
+
+                          _buildInfoCard(
+                            context,
+                            icon: Icons.medical_services_outlined,
+                            title: 'Usos',
+                            content: _getUsesInfo(speciesName),
+                            color: Colors.orange,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+    );
   }
 }

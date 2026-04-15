@@ -6,7 +6,7 @@ import 'package:http_parser/http_parser.dart';
 
 class ApiService {
   //static const String _baseUrl = 'http://10.0.2.2:8000'; // Para emulador Android
-  static const String _baseUrl = 'http://192.168.1.6:8000';
+  static const String _baseUrl = 'http://172.20.10.5:8000';
   // static const String _baseUrl = 'http://localhost:8000'; // Para iOS/web
   //static const String _baseUrl = 'http://192.168.1.8:8000'; // Para dispositivo físico (tu IP local)
 
@@ -293,13 +293,16 @@ class ApiService {
     if (response.statusCode == 200) {
       final data = jsonDecode(response.body);
 
-      // Guardar token
       final token = data['access_token'];
       await _saveToken(token);
 
       return data;
+    } else if (response.statusCode == 401) {
+      throw Exception('Correo o contraseña incorrectos');
+    } else if (response.statusCode == 400) {
+      throw Exception('Datos inválidos');
     } else {
-      throw Exception('Error en login: ${response.statusCode}');
+      throw Exception('Error del servidor, intenta nuevamente');
     }
   }
 
@@ -856,7 +859,9 @@ class ApiService {
   }) async {
     try {
       final response = await http.delete(
-        Uri.parse('$_baseUrl/api/v1/hallazgos/eliminar/$findingId?user_id=$userId'),
+        Uri.parse(
+          '$_baseUrl/api/v1/hallazgos/eliminar/$findingId?user_id=$userId',
+        ),
         headers: {'Content-Type': 'application/json'},
       );
 
