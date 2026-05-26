@@ -471,6 +471,7 @@ class _FindingDetailScreenState extends State<FindingDetailScreen> {
           style: TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.w700,
+            fontStyle: FontStyle.italic,
             color: theme.appBarTheme.foregroundColor ?? titleColor,
           ),
         ),
@@ -563,6 +564,7 @@ class _FindingDetailScreenState extends State<FindingDetailScreen> {
                                           fontSize: 24,
                                           fontWeight: FontWeight.w800,
                                           color: titleColor,
+                                          fontStyle: FontStyle.italic,
                                         ),
                                       ),
                                     ),

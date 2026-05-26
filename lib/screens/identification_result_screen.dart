@@ -227,6 +227,7 @@ class _IdentificationResultScreenState
                                   color: Colors.white,
                                   fontSize: 24,
                                   fontWeight: FontWeight.w800,
+                                  fontStyle: FontStyle.italic,
                                 ),
                               ),
                               const SizedBox(height: 8),

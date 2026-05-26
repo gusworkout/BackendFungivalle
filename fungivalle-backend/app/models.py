@@ -6,7 +6,7 @@ from sqlalchemy.orm import relationship
 from datetime import datetime
 from pydantic import BaseModel
 from typing import Optional
-
+from app.database import Base
 # UN SOLO BASE - IMPORTANTE
 Base = declarative_base()
 
