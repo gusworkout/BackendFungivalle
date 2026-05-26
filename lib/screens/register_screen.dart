@@ -79,6 +79,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     try {
       final response = await http.get(
         Uri.parse('http://10.224.12.20:8000/security/questions'),
+        //Uri.parse('http://10.67.2.183:8000/security/questions'),//Pruebas
       );
 
       List<Map<String, dynamic>> parsedQuestions = [];

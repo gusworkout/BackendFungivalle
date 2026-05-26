@@ -7,6 +7,7 @@ import 'package:http_parser/http_parser.dart';
 class ApiService {
   //static const String _baseUrl = 'http://10.0.2.2:8000'; // Para emulador Android
   static const String _baseUrl = 'http://10.224.12.20:8000';
+  //static const String _baseUrl = 'http://10.224.12.20:8000'; //Pruebas
   // static const String _baseUrl = 'http://localhost:8000'; // Para iOS/web
   //static const String _baseUrl = 'http://192.168.1.8:8000'; // Para dispositivo físico (tu IP local)
 

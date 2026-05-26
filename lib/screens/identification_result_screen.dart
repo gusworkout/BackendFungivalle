@@ -56,8 +56,22 @@ class _IdentificationResultScreenState
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(
-          'Especie seleccionada: ${sugerencia['especie']?.replaceAll('_', ' ') ?? 'Desconocido'}',
+        content: RichText(
+          text: TextSpan(
+            style: const TextStyle(color: Colors.white),
+            children: [
+              const TextSpan(text: 'Especie seleccionada: '),
+              TextSpan(
+                text:
+                    sugerencia['especie']?.replaceAll('_', ' ') ??
+                    'Desconocido',
+                style: const TextStyle(
+                  fontStyle: FontStyle.italic,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
         ),
         backgroundColor: Colors.green,
         duration: const Duration(seconds: 2),
@@ -232,7 +246,8 @@ class _IdentificationResultScreenState
                                   style: const TextStyle(
                                     color: Colors.white,
                                     fontSize: 12,
-                                    fontWeight: FontWeight.w700,
+                                    fontWeight: FontWeight.w800,
+                                    fontStyle: FontStyle.italic,
                                   ),
                                 ),
                               ),
@@ -320,8 +335,10 @@ class _IdentificationResultScreenState
                                 children: [
                                   Row(
                                     children: [
-                                      Icon(Icons.lightbulb_outline_rounded,
-                                          color: colorScheme.primary),
+                                      Icon(
+                                        Icons.lightbulb_outline_rounded,
+                                        color: colorScheme.primary,
+                                      ),
                                       const SizedBox(width: 8),
                                       Text(
                                         '¿Hongo no reconocido?',
@@ -345,19 +362,17 @@ class _IdentificationResultScreenState
                                   TextField(
                                     controller: _suggestedNameController,
                                     decoration: InputDecoration(
-                                      hintText:
-                                          '¿Qué especie crees que es?',
+                                      hintText: '¿Qué especie crees que es?',
                                       prefixIcon: Icon(
                                         Icons.biotech_outlined,
                                         color: colorScheme.primary,
                                       ),
                                       border: OutlineInputBorder(
-                                        borderRadius:
-                                            BorderRadius.circular(14),
+                                        borderRadius: BorderRadius.circular(14),
                                       ),
                                       filled: true,
-                                      fillColor: theme
-                                          .inputDecorationTheme.fillColor,
+                                      fillColor:
+                                          theme.inputDecorationTheme.fillColor,
                                     ),
                                   ),
                                 ],
@@ -374,8 +389,10 @@ class _IdentificationResultScreenState
                                 children: [
                                   Row(
                                     children: [
-                                      Icon(Icons.tips_and_updates_outlined,
-                                          color: colorScheme.primary),
+                                      Icon(
+                                        Icons.tips_and_updates_outlined,
+                                        color: colorScheme.primary,
+                                      ),
                                       const SizedBox(width: 8),
                                       Expanded(
                                         child: Text(
@@ -399,28 +416,28 @@ class _IdentificationResultScreenState
                                   ),
                                   const SizedBox(height: 14),
                                   ...sugerencias.take(3).map((s) {
-                                    final conf =
-                                        s['confianza'] as double? ?? 0;
+                                    final conf = s['confianza'] as double? ?? 0;
                                     final nombreEspecie =
-                                        s['especie']
-                                                ?.replaceAll('_', ' ') ??
-                                            'Desconocido';
+                                        s['especie']?.replaceAll('_', ' ') ??
+                                        'Desconocido';
 
                                     return InkWell(
                                       borderRadius: BorderRadius.circular(14),
-                                      onTap: () =>
-                                          _seleccionarDeSugerencias(s),
+                                      onTap: () => _seleccionarDeSugerencias(s),
                                       child: Container(
-                                        margin:
-                                            const EdgeInsets.only(bottom: 10),
+                                        margin: const EdgeInsets.only(
+                                          bottom: 10,
+                                        ),
                                         padding: const EdgeInsets.all(14),
                                         decoration: BoxDecoration(
-                                          color: theme.brightness ==
+                                          color:
+                                              theme.brightness ==
                                                   Brightness.dark
                                               ? const Color(0xFF232323)
                                               : Colors.white,
-                                          borderRadius:
-                                              BorderRadius.circular(14),
+                                          borderRadius: BorderRadius.circular(
+                                            14,
+                                          ),
                                           border: Border.all(
                                             color: theme.dividerColor,
                                           ),
@@ -443,18 +460,20 @@ class _IdentificationResultScreenState
                                                   fontSize: 14,
                                                   fontWeight: FontWeight.w600,
                                                   color: textColor,
+                                                  fontStyle: FontStyle.italic,
                                                 ),
                                               ),
                                             ),
                                             Container(
                                               padding:
                                                   const EdgeInsets.symmetric(
-                                                horizontal: 8,
-                                                vertical: 4,
-                                              ),
+                                                    horizontal: 8,
+                                                    vertical: 4,
+                                                  ),
                                               decoration: BoxDecoration(
-                                                color: _getConfidenceColor(conf)
-                                                    .withOpacity(0.12),
+                                                color: _getConfidenceColor(
+                                                  conf,
+                                                ).withOpacity(0.12),
                                                 borderRadius:
                                                     BorderRadius.circular(12),
                                               ),
@@ -462,8 +481,9 @@ class _IdentificationResultScreenState
                                                 '${(conf * 100).toStringAsFixed(1)}%',
                                                 style: TextStyle(
                                                   fontWeight: FontWeight.w700,
-                                                  color:
-                                                      _getConfidenceColor(conf),
+                                                  color: _getConfidenceColor(
+                                                    conf,
+                                                  ),
                                                   fontSize: 12,
                                                 ),
                                               ),
@@ -519,12 +539,11 @@ class _IdentificationResultScreenState
                                     hintText:
                                         'Agrega notas sobre este hallazgo (ubicación, entorno, etc.)...',
                                     border: OutlineInputBorder(
-                                      borderRadius:
-                                          BorderRadius.circular(14),
+                                      borderRadius: BorderRadius.circular(14),
                                     ),
                                     filled: true,
-                                    fillColor: theme
-                                        .inputDecorationTheme.fillColor,
+                                    fillColor:
+                                        theme.inputDecorationTheme.fillColor,
                                   ),
                                 ),
                               ],
@@ -613,8 +632,9 @@ class _IdentificationResultScreenState
                         },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: colorScheme.primary,
-                    disabledBackgroundColor:
-                        colorScheme.primary.withOpacity(0.6),
+                    disabledBackgroundColor: colorScheme.primary.withOpacity(
+                      0.6,
+                    ),
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(vertical: 16),
                     shape: RoundedRectangleBorder(
@@ -655,8 +675,8 @@ class _IdentificationResultScreenState
 
       final userSuggestion =
           isLowConfidence && _suggestedNameController.text.isNotEmpty
-              ? _suggestedNameController.text
-              : null;
+          ? _suggestedNameController.text
+          : null;
 
       if (userSuggestion != null) {
         finalSpeciesName = userSuggestion;
