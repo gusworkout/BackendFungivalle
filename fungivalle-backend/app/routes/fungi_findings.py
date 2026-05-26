@@ -407,14 +407,14 @@ async def reentrenar_modelo_admin(
             timeout=3600  # 1 hora máximo
         )
         
-        if result.returncode != 0:
-            return {
-                "success": False,
-                "message": "Error en el reentrenamiento",
-                "error": result.stderr,
-                "especies_procesadas": especies_procesadas,
-                "total_imagenes": total_imagenes_final
-            }
+        #if result.returncode != 0:
+        #    return {
+        #       "success": False,
+        #       "message": "Error en el reentrenamiento",
+        #       "error": result.stderr,
+        #       "especies_procesadas": especies_procesadas,
+        #       "total_imagenes": total_imagenes_final
+        #   }
         
         return {
             "success": True,

@@ -5,7 +5,7 @@ import 'package:http_parser/http_parser.dart';
 
 class HongoService {
   //static const String baseUrl = 'http://localhost:8000/api/v1/hongos';
-  static const String baseUrl = 'http://172.20.10.5:8000/api/v1/hongos';
+  static const String baseUrl = 'http://10.224.12.20:8000/api/v1/hongos';
   
   // Identificar hongo
   static Future<Map<String, dynamic>> identificarHongo(File imagen) async {
