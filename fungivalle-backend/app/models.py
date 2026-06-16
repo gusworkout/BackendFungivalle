@@ -1,14 +1,14 @@
 # app/models.py
 
 from sqlalchemy import Column, Integer, String, Text, DateTime, ForeignKey, Float, Boolean
-from sqlalchemy.ext.declarative import declarative_base
+#from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import relationship
 from datetime import datetime
 from pydantic import BaseModel
 from typing import Optional
 from app.database import Base
 # UN SOLO BASE - IMPORTANTE
-Base = declarative_base()
+#Base = declarative_base()
 
 
 # ========== MODELOS DE LA BASE DE DATOS ==========

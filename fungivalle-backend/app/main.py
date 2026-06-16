@@ -9,8 +9,9 @@ from app.routes import auth, fungi, password_reset
 from app.routes import profile
 from app.routes import security_auth
 from app.routes import hongos, fungi_findings
-
+from app import models
 # Crear tablas en la base de datos
+print("TABLAS DETECTADAS:", Base.metadata.tables.keys())
 Base.metadata.create_all(bind=engine)
 
 app = FastAPI(
